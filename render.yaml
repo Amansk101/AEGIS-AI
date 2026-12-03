@@ -1,10 +1,3 @@
-databases:
-  - name: aegis-ai-db
-    plan: free
-    region: singapore
-    databaseName: aegis_ai
-    user: aegis_ai_user
-
 services:
   - type: web
     name: aegis-ai
@@ -23,17 +16,9 @@ services:
         generateValue: true
       - key: DJANGO_TIME_ZONE
         value: Asia/Kolkata
-      - key: DATABASE_URL
-        fromDatabase:
-          name: aegis-ai-db
-          property: connectionString
       - key: DB_CONN_MAX_AGE
         value: "60"
       - key: GEMINI_API_KEY
-        sync: false
-      - key: GOOGLE_SAFE_BROWSING_API_KEY
-        sync: false
-      - key: VIRUSTOTAL_API_KEY
         sync: false
       - key: DJANGO_SUPERUSER_USERNAME
         sync: false
