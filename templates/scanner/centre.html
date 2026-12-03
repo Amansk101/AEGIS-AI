@@ -1,0 +1,84 @@
+{% extends "app_base.html" %}
+{% load humanize %}
+
+{% block title %}Scan Centre · AEGIS AI{% endblock %}
+{% block topbar_title %}Scan Centre{% endblock %}
+{% block topbar_subtitle %}<span class="aegis-muted text-small">Choose an analysis module and submit what you have</span>{% endblock %}
+
+{% block app_content %}
+<p class="aegis-muted aegis-max-60">
+    Each module submits structured evidence to the same central risk engine, so results are
+    comparable and consistently explained. Pick the tool that matches what you are worried about.
+</p>
+
+<div class="aegis-callout aegis-callout-danger my-4">
+    <strong class="d-block mb-1"><i class="bi bi-shield-lock me-1"></i>AEGIS AI never asks for your secrets</strong>
+    <span class="aegis-muted text-small">
+        Do not type an OTP, PIN, password, CVV or full card number into any scanner. AEGIS AI will
+        never ask for them, and every form rejects obvious secret material before analysis.
+    </span>
+</div>
+
+<div class="row g-3">
+    {% for card in scanner_cards %}
+        <div class="col-md-6 col-xl-4">
+            <a class="aegis-card aegis-card-hover aegis-scanner-tile {% cycle 'tone-blue' 'tone-cyan' 'tone-violet' 'tone-amber' 'tone-emerald' 'tone-rose' %} d-block h-100 text-decoration-none" href="{% url card.url_name %}">
+                <span class="aegis-feature-icon {% cycle 'is-blue' 'is-cyan' 'is-violet' 'is-amber' 'is-emerald' 'is-rose' %}"><i class="bi bi-{{ card.icon }}"></i></span>
+                <h2 class="aegis-card-title">{{ card.title }}</h2>
+                <p class="aegis-muted mb-2 text-small">{{ card.body }}</p>
+                <span class="aegis-cyan text-small fw-semibold">Open <i class="bi bi-arrow-right"></i></span>
+            </a>
+        </div>
+    {% endfor %}
+</div>
+
+<div class="aegis-card mt-4">
+    <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
+        <h2 class="aegis-card-title mb-0"><i class="bi bi-clock-history me-2 aegis-cyan"></i>Recent scans</h2>
+        <a class="btn btn-sm btn-aegis-ghost" href="{% url 'scanner:history' %}">View full history</a>
+    </div>
+
+    {% if recent_scans %}
+        <div class="aegis-table-wrap">
+            <table class="table align-middle mb-0">
+                <thead>
+                    <tr>
+                        <th scope="col">Reference</th>
+                        <th scope="col">Type</th>
+                        <th scope="col">Risk</th>
+                        <th scope="col">When</th>
+                        <th scope="col"><span class="visually-hidden">Actions</span></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for scan in recent_scans %}
+                        <tr>
+                            <td class="aegis-mono">{{ scan.reference_id }}</td>
+                            <td>{{ scan.get_scan_type_display }}</td>
+                            <td>
+                                {% if scan.result %}
+                                    <span class="aegis-risk-chip risk-{{ scan.result.risk_level|lower }}">{{ scan.result.get_risk_level_display }}</span>
+                                {% else %}
+                                    <span class="aegis-muted text-small">{{ scan.get_status_display }}</span>
+                                {% endif %}
+                            </td>
+                            <td class="aegis-muted text-small">{{ scan.created_at|naturaltime }}</td>
+                            <td class="text-end">
+                                <a href="{% url 'scanner:result' reference_id=scan.reference_id %}">Open</a>
+                            </td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    {% else %}
+        <div class="aegis-empty">
+            <i class="bi bi-inboxes"></i>
+            <p class="mb-3 aegis-muted">You have not run any scans yet.</p>
+            <a class="btn btn-aegis" href="{% url 'scanner:message' %}">
+                <i class="bi bi-shield-check me-2"></i>Start a scan
+            </a>
+        </div>
+    {% endif %}
+</div>
+{% endblock %}

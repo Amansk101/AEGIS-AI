@@ -1,0 +1,131 @@
+{% extends "public_base.html" %}
+
+{% block title %}About AEGIS AI · Mission &amp; approach{% endblock %}
+{% block meta_description %}AEGIS AI is an intelligent digital safety platform that helps people understand online scams, phishing, payment fraud and social engineering.{% endblock %}
+
+{% block page_content %}
+<section class="aegis-section">
+    <div class="container aegis-max-60">
+        <span class="aegis-hero-eyebrow"><i class="bi bi-info-circle"></i> About</span>
+        <h1 class="mt-3">Protection that people can actually understand</h1>
+        <p class="lead aegis-muted">
+            AEGIS AI – Intelligent Digital Protection Platform exists to answer one practical question
+            clearly: <em>is this message, link, payment request or recording trying to defraud me?</em>
+        </p>
+
+        <div class="aegis-divider"></div>
+
+        <div class="row g-4">
+            <div class="col-md-6">
+                <div class="aegis-card h-100">
+                    <h2 class="aegis-card-title">Our mission</h2>
+                    <p class="aegis-muted mb-0">
+                        Build an intelligent digital safety platform that helps people identify and
+                        understand online scams, phishing attacks, malicious websites, suspicious
+                        messages, UPI fraud attempts, QR-code threats, fake payment evidence and
+                        voice-based social engineering attacks.
+                    </p>
+                </div>
+            </div>
+            <div class="col-md-6">
+                <div class="aegis-card h-100">
+                    <h2 class="aegis-card-title">What we provide</h2>
+                    <ul class="aegis-muted mb-0 ps-3">
+                        <li>AI-assisted threat analysis with explainable risk classification</li>
+                        <li>Fraud prevention recommendations written for non-experts</li>
+                        <li>Secure accounts and a personal security dashboard</li>
+                        <li>Scan history with downloadable, reference-numbered reports</li>
+                        <li>An AI cybersecurity assistant in English, Hindi and Marathi</li>
+                        <li>Administrative threat-intelligence tooling</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+
+        <h2 class="mt-5">Who AEGIS AI is for</h2>
+        <div class="row g-3">
+            <div class="col-md-4">
+                <div class="aegis-card aegis-card-flat h-100">
+                    <h3 class="aegis-card-title">Ordinary internet users</h3>
+                    <p class="aegis-muted mb-0 text-small">People who receive suspicious messages and need a
+                        second opinion before they act.</p>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="aegis-card aegis-card-flat h-100">
+                    <h3 class="aegis-card-title">Students &amp; first-time earners</h3>
+                    <p class="aegis-muted mb-0 text-small">Frequent targets of job, internship, scholarship
+                        and delivery-fee scams.</p>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="aegis-card aegis-card-flat h-100">
+                    <h3 class="aegis-card-title">Digital payment users</h3>
+                    <p class="aegis-muted mb-0 text-small">Anyone who approves UPI collect requests and needs
+                        to recognise request-based fraud.</p>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="aegis-card aegis-card-flat h-100">
+                    <h3 class="aegis-card-title">Small businesses</h3>
+                    <p class="aegis-muted mb-0 text-small">Teams that receive supplier, invoice and
+                        payment-diversion attempts.</p>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="aegis-card aegis-card-flat h-100">
+                    <h3 class="aegis-card-title">Awareness trainers</h3>
+                    <p class="aegis-muted mb-0 text-small">Educators who want concrete, explainable examples
+                        to teach fraud recognition.</p>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="aegis-card aegis-card-flat h-100">
+                    <h3 class="aegis-card-title">Security-conscious families</h3>
+                    <p class="aegis-muted mb-0 text-small">People who help relatives check suspicious
+                        requests without sharing credentials.</p>
+                </div>
+            </div>
+        </div>
+
+        <h2 class="mt-5">What AEGIS AI is not</h2>
+        <div class="aegis-callout aegis-callout-danger">
+            <ul class="mb-0 ps-3 aegis-muted">
+                <li>Not a bank, payment gateway or dispute-resolution service.</li>
+                <li>Not a guarantee that content is safe — a low score is not certification.</li>
+                <li>Not a speaker-recognition or voice-cloning detector.</li>
+                <li>Not a substitute for reporting fraud to your bank and national cybercrime channels.</li>
+            </ul>
+        </div>
+
+        <h2 class="mt-5">How the platform is built</h2>
+        <div class="row g-3">
+            <div class="col-md-6">
+                <div class="aegis-card h-100">
+                    <h3 class="aegis-card-title">Deterministic core, AI on the outside</h3>
+                    <p class="aegis-muted mb-0 text-small">
+                        The risk band is produced by transparent, weighted rules. Gemini is used to
+                        explain recorded evidence and to answer questions — never to invent findings.
+                    </p>
+                </div>
+            </div>
+            <div class="col-md-6">
+                <div class="aegis-card h-100">
+                    <h3 class="aegis-card-title">Integrated by design</h3>
+                    <p class="aegis-muted mb-0 text-small">
+                        Scanners are not isolated tools: OCR text, decoded QR payloads and voice
+                        transcripts all flow into the same Message Intelligence rules and the same
+                        central risk engine.
+                    </p>
+                </div>
+            </div>
+        </div>
+
+        <div class="d-flex flex-wrap gap-3 mt-5">
+            <a class="btn btn-aegis" href="{% url 'core:features' %}">Explore features</a>
+            <a class="btn btn-aegis-ghost" href="{% url 'core:security' %}">Security &amp; privacy</a>
+            <a class="btn btn-aegis-ghost" href="{% url 'core:contact' %}">Talk to the team</a>
+        </div>
+    </div>
+</section>
+{% endblock %}

@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block body_class %}aegis-public{% endblock %}
+
+{% block body %}
+{% include "partials/navbar.html" %}
+
+<main id="main-content">
+    {% block page_content %}{% endblock %}
+</main>
+
+{% include "partials/footer.html" %}
+{% endblock %}

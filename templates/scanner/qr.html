@@ -1,0 +1,72 @@
+{% extends "app_base.html" %}
+{% load i18n %}
+
+{% block title %}{% trans "QR Code Security" %} · AEGIS AI{% endblock %}
+{% block topbar_title %}{% trans "QR Code Security" %}{% endblock %}
+{% block topbar_subtitle %}<span class="aegis-muted text-small">{% trans "Decode a QR code locally and inspect its payload" %}</span>{% endblock %}
+
+{% block app_content %}
+{% include "scanner/_scanner_header.html" with kind="qr" heading="QR Code Security Scanner" subtitle="Decode QR payloads offline and detect malicious UPI payment redirects or phishing links safely." %}
+<div class="row g-4">
+    <div class="col-lg-7">
+        <div class="aegis-card">
+            <h2 class="aegis-card-title mb-3">{% trans "Upload a QR code image" %}</h2>
+
+            {% if form.non_field_errors %}
+                <div class="alert aegis-alert aegis-alert-danger">{{ form.non_field_errors }}</div>
+            {% endif %}
+
+            <form method="post" enctype="multipart/form-data" data-busy="#aegisBusyOverlay" novalidate>
+                {% csrf_token %}
+                <div class="row g-3">
+                    <div class="col-12">
+                        <label class="form-label" for="{{ form.image.id_for_label }}">
+                            {{ form.image.label }}{% if form.image.field.required %} <span class="aegis-cyan">*</span>{% endif %}
+                        </label>
+                        <div class="aegis-upload-drop">
+                            <i class="bi bi-qr-code-scan fs-2 aegis-cyan d-block mb-2" aria-hidden="true"></i>
+                            <p class="text-small aegis-muted mb-2">{% trans "Drag and drop a QR code image here, or choose a file" %}</p>
+                            {{ form.image }}
+                            <div id="upload-preview"></div>
+                            <div class="form-text mt-2" data-file-name></div>
+                        </div>
+                        <div class="form-text mt-2">
+                            {% trans "Allowed types: PNG, JPEG, WEBP. The payload is decoded locally and never followed." %}
+                        </div>
+                        {% for error in form.image.errors %}<span class="aegis-field-error">{{ error }}</span>{% endfor %}
+                    </div>
+                    {% include "partials/_field.html" with field=form.label %}
+                </div>
+                <button class="btn btn-aegis mt-4" type="submit" data-busy-label="{% trans 'Decoding & analysing…' %}">
+                    <i class="bi bi-qr-code-scan me-2"></i>{% trans "Decode and analyse" %}
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <div class="col-lg-5">
+        <div class="aegis-callout aegis-callout-info">
+            <strong class="d-block mb-1"><i class="bi bi-eye-slash me-1"></i>{% trans "We do not open the QR link" %}</strong>
+            <span class="aegis-muted text-small">
+                {% trans "AEGIS AI decodes the payload inside the QR code and analyses it. It never visits any URL or initiates any payment." %}
+            </span>
+        </div>
+
+        <div class="aegis-card mt-4">
+            <h2 class="aegis-card-title"><i class="bi bi-qr-code me-2 aegis-cyan"></i>{% trans "What is checked" %}</h2>
+            <ul class="aegis-muted mb-0 ps-3 text-small">
+                <li>{% trans "UPI payment payloads (pa, pn, am, tn) — a QR code is never required to receive money." %}</li>
+                <li>{% trans "Web links, shorteners and lookalike domains." %}</li>
+                <li>{% trans "Unparseable or missing decoders return NEEDS_REVIEW rather than guessing." %}</li>
+            </ul>
+        </div>
+
+        <div class="aegis-callout aegis-callout-danger mt-4">
+            <strong class="d-block mb-1"><i class="bi bi-shield-lock me-1"></i>{% trans "Never send secrets" %}</strong>
+            <span class="aegis-muted text-small">
+                {% trans "Do not upload an image containing OTPs, PINs, passwords, CVVs or card numbers." %}
+            </span>
+        </div>
+    </div>
+</div>
+{% endblock %}

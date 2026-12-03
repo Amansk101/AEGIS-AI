@@ -1,0 +1,265 @@
+{% extends "app_base.html" %}
+
+{% block title %}Threat Intelligence Graph · AEGIS AI{% endblock %}
+{% block topbar_title %}Threat Intelligence Relationship Graph{% endblock %}
+{% block topbar_subtitle %}<span class="aegis-muted text-small">Live entity map built strictly from recorded scans, indicators, domains, UPI IDs, and risk categories.</span>{% endblock %}
+
+{% block app_content %}
+<div class="aegis-card p-3 mb-4">
+  <div class="row g-3 align-items-end">
+    <div class="col-lg-5">
+      <label class="form-label small aegis-muted mb-1" for="graphSearchInput">Search entities</label>
+      <div class="input-group">
+        <span class="input-group-text bg-dark border-secondary text-secondary"><i class="bi bi-search" aria-hidden="true"></i></span>
+        <input id="graphSearchInput" type="search" class="form-control" value="{{ query }}" placeholder="Filter by scan ref, domain, UPI ID, or category">
+        <button id="graphSearchBtn" class="btn btn-aegis" type="button">Filter</button>
+      </div>
+    </div>
+    <div class="col-lg-7">
+      <div class="d-flex flex-wrap gap-2 justify-content-lg-end align-items-center">
+        <div class="d-flex flex-wrap gap-1" role="group" aria-label="Node type filters">
+          <button type="button" class="btn btn-sm {% if not selected_type %}btn-aegis{% else %}btn-aegis-ghost{% endif %} js-graph-type" data-type="">All</button>
+          {% for code, label in node_types %}
+            <button type="button" class="btn btn-sm {% if selected_type == code %}btn-aegis{% else %}btn-aegis-ghost{% endif %} js-graph-type" data-type="{{ code }}">{{ label }}</button>
+          {% endfor %}
+        </div>
+        <div class="btn-group btn-group-sm" role="group" aria-label="Zoom controls">
+          <button type="button" class="btn btn-aegis-ghost" id="graphZoomOut" title="Zoom out"><i class="bi bi-dash-lg"></i></button>
+          <button type="button" class="btn btn-aegis-ghost" id="graphZoomReset" title="Reset view">Reset</button>
+          <button type="button" class="btn btn-aegis-ghost" id="graphZoomIn" title="Zoom in"><i class="bi bi-plus-lg"></i></button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="row g-4">
+  <div class="col-lg-8">
+    <div class="aegis-card p-3">
+      <div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
+        <div class="d-flex flex-wrap gap-3 small">
+          <span><span class="badge" style="background:#00D4FF;color:#080D1A;">&nbsp;</span> Scan</span>
+          <span><span class="badge" style="background:#3B82F6;">&nbsp;</span> URL</span>
+          <span><span class="badge" style="background:#8B5CF6;">&nbsp;</span> Domain</span>
+          <span><span class="badge" style="background:#F59E0B;color:#080D1A;">&nbsp;</span> UPI</span>
+          <span><span class="badge" style="background:#F97316;">&nbsp;</span> Category</span>
+          <span><span class="badge" style="background:#EF4444;">&nbsp;</span> Verified Intel</span>
+        </div>
+        <span class="small text-muted" id="graphStatsText">
+          {{ graph_data.summary.node_count }} node{{ graph_data.summary.node_count|pluralize }} &middot; {{ graph_data.summary.edge_count }} edge{{ graph_data.summary.edge_count|pluralize }}
+        </span>
+      </div>
+
+      <div class="aegis-graph-stage position-relative" id="threatGraphStage" style="min-height: 460px;">
+        <svg id="threatGraphSvg" viewBox="0 0 920 500" width="100%" height="480" role="img" aria-label="Threat intelligence relationship graph" style="cursor: grab; user-select: none;">
+          <g id="threatGraphViewport"></g>
+        </svg>
+        <div id="graphTooltip" class="aegis-graph-tooltip" hidden></div>
+        <div id="graphEmptyState" class="text-center py-5 text-muted {% if graph_data.nodes %}d-none{% endif %}">
+          <i class="bi bi-diagram-3 fs-2 d-block mb-2"></i>
+          No matching threat graph entities found in the database yet. Run a scan or clear active filters.
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-4">
+    <div class="aegis-card p-4 h-100">
+      <h2 class="h6 mb-3"><i class="bi bi-node-plus text-primary me-1" aria-hidden="true"></i> Entity Inspector</h2>
+      <div id="graphInspector" class="small text-muted">
+        Click any node in the graph to inspect its database record, connections, and risk attributes.
+      </div>
+      <hr class="my-3">
+      <h3 class="h6 mb-2">Relationship Legend</h3>
+      <ul class="small text-muted ps-3 mb-0">
+        <li><code>CONTAINS_URL</code> — URL extracted from scan payload</li>
+        <li><code>HOSTS_DOMAIN</code> — Registrable domain resolved statically</li>
+        <li><code>USES_UPI</code> — Payment handle observed in scan</li>
+        <li><code>RAISED_CATEGORY</code> — Triggered risk detector category</li>
+        <li><code>MATCHES_INDICATOR</code> — Matched verified database indicator</li>
+      </ul>
+    </div>
+  </div>
+</div>
+
+{{ graph_data|json_script:"initial-threat-graph-data" }}
+{% endblock %}
+
+{% block extra_js %}
+<script>
+(function () {
+  var dataUrl = "{% url 'intelligence:graph_data' %}";
+  var svg = document.getElementById("threatGraphSvg");
+  var viewport = document.getElementById("threatGraphViewport");
+  var tooltip = document.getElementById("graphTooltip");
+  var inspector = document.getElementById("graphInspector");
+  var statsText = document.getElementById("graphStatsText");
+  var emptyState = document.getElementById("graphEmptyState");
+  var searchInput = document.getElementById("graphSearchInput");
+  var currentType = "{{ selected_type|escapejs }}";
+
+  var colors = {
+    SCAN: "#00D4FF",
+    URL: "#3B82F6",
+    DOMAIN: "#8B5CF6",
+    UPI: "#F59E0B",
+    CATEGORY: "#F97316",
+    INDICATOR: "#EF4444"
+  };
+
+  var panX = 0, panY = 0, zoom = 1;
+  var dragging = false, dragStartX = 0, dragStartY = 0;
+
+  function applyTransform() {
+    viewport.setAttribute("transform", "translate(" + panX + "," + panY + ") scale(" + zoom + ")");
+  }
+
+  function escapeHtml(str) {
+    return String(str || "").replace(/[&<>"']/g, function (c) {
+      return {"&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;", "'": "&#39;"}[c];
+    });
+  }
+
+  function layoutNodes(nodes) {
+    var lanes = ["SCAN", "URL", "DOMAIN", "UPI", "CATEGORY", "INDICATOR"];
+    var groups = {};
+    lanes.forEach(function (t) { groups[t] = []; });
+    nodes.forEach(function (n) {
+      if (!groups[n.type]) groups[n.type] = [];
+      groups[n.type].push(n);
+    });
+    var positions = {};
+    var width = 920, height = 500;
+    lanes.forEach(function (lane, laneIdx) {
+      var list = groups[lane] || [];
+      var x = 80 + (laneIdx * (width - 160)) / Math.max(1, lanes.length - 1);
+      list.forEach(function (n, idx) {
+        var step = (height - 80) / Math.max(1, list.length);
+        var y = 45 + step * idx + step / 2;
+        positions[n.id] = { x: x, y: y };
+      });
+    });
+    return positions;
+  }
+
+  function renderGraph(payload) {
+    while (viewport.firstChild) viewport.removeChild(viewport.firstChild);
+    var nodes = payload.nodes || [];
+    var edges = payload.edges || [];
+    statsText.textContent = (payload.summary ? payload.summary.node_count : nodes.length) + " nodes · " +
+      (payload.summary ? payload.summary.edge_count : edges.length) + " edges";
+
+    if (!nodes.length) {
+      emptyState.classList.remove("d-none");
+      return;
+    }
+    emptyState.classList.add("d-none");
+
+    var pos = layoutNodes(nodes);
+    var ns = "http://www.w3.org/2000/svg";
+
+    edges.forEach(function (e) {
+      var p1 = pos[e.source], p2 = pos[e.target];
+      if (!p1 || !p2) return;
+      var line = document.createElementNS(ns, "line");
+      line.setAttribute("x1", p1.x);
+      line.setAttribute("y1", p1.y);
+      line.setAttribute("x2", p2.x);
+      line.setAttribute("y2", p2.y);
+      line.setAttribute("stroke", e.relation === "MATCHES_INDICATOR" ? "#EF4444" : "#263449");
+      line.setAttribute("stroke-width", e.relation === "MATCHES_INDICATOR" ? "2" : "1.4");
+      line.setAttribute("stroke-opacity", "0.85");
+      viewport.appendChild(line);
+    });
+
+    nodes.forEach(function (n) {
+      var p = pos[n.id];
+      if (!p) return;
+      var g = document.createElementNS(ns, "g");
+      g.setAttribute("transform", "translate(" + p.x + "," + p.y + ")");
+      g.style.cursor = "pointer";
+
+      var circle = document.createElementNS(ns, "circle");
+      circle.setAttribute("r", n.type === "SCAN" ? "13" : "10");
+      circle.setAttribute("fill", colors[n.type] || "#94A3B8");
+      circle.setAttribute("stroke", "#080D1A");
+      circle.setAttribute("stroke-width", "2.5");
+      g.appendChild(circle);
+
+      var text = document.createElementNS(ns, "text");
+      text.setAttribute("x", "0");
+      text.setAttribute("y", "22");
+      text.setAttribute("text-anchor", "middle");
+      text.setAttribute("fill", "#F8FAFC");
+      text.setAttribute("font-size", "10");
+      text.textContent = n.label.length > 22 ? n.label.slice(0, 22) + "…" : n.label;
+      g.appendChild(text);
+
+      g.addEventListener("mouseenter", function (evt) {
+        tooltip.hidden = false;
+        tooltip.innerHTML = "<strong>" + escapeHtml(n.type) + "</strong><br>" + escapeHtml(n.label);
+        tooltip.style.left = Math.min(evt.offsetX + 12, 680) + "px";
+        tooltip.style.top = Math.max(evt.offsetY - 10, 8) + "px";
+      });
+      g.addEventListener("mouseleave", function () { tooltip.hidden = true; });
+      g.addEventListener("click", function () {
+        var meta = n.meta || {};
+        var html = "<div class='mb-2'><span class='badge bg-secondary'>" + escapeHtml(n.type) + "</span></div>" +
+          "<div class='fw-semibold text-light mb-2'>" + escapeHtml(n.label) + "</div><dl class='row mb-2'>";
+        Object.keys(meta).forEach(function (k) {
+          if (k === "detail_url" || meta[k] === "" || meta[k] === null) return;
+          html += "<dt class='col-5 text-muted'>" + escapeHtml(k) + "</dt><dd class='col-7 text-break'>" + escapeHtml(meta[k]) + "</dd>";
+        });
+        html += "</dl>";
+        if (meta.detail_url) {
+          html += "<a class='btn btn-sm btn-primary w-100' href='" + escapeHtml(meta.detail_url) + "'>Open Scan Result</a>";
+        }
+        inspector.innerHTML = html;
+      });
+      viewport.appendChild(g);
+    });
+    applyTransform();
+  }
+
+  function fetchGraph() {
+    var params = new URLSearchParams();
+    if (currentType) params.set("type", currentType);
+    if (searchInput.value.trim()) params.set("q", searchInput.value.trim());
+    fetch(dataUrl + "?" + params.toString(), { credentials: "same-origin" })
+      .then(function (r) { return r.json(); })
+      .then(renderGraph)
+      .catch(function () {});
+  }
+
+  document.querySelectorAll(".js-graph-type").forEach(function (btn) {
+    btn.addEventListener("click", function () {
+      document.querySelectorAll(".js-graph-type").forEach(function (b) {
+        b.classList.remove("btn-aegis");
+        b.classList.add("btn-aegis-ghost");
+      });
+      btn.classList.remove("btn-aegis-ghost");
+      btn.classList.add("btn-aegis");
+      currentType = btn.dataset.type || "";
+      fetchGraph();
+    });
+  });
+
+  document.getElementById("graphSearchBtn").addEventListener("click", fetchGraph);
+  searchInput.addEventListener("keydown", function (e) {
+    if (e.key === "Enter") { e.preventDefault(); fetchGraph(); }
+  });
+  document.getElementById("graphZoomIn").addEventListener("click", function () { zoom = Math.min(2.4, zoom + 0.2); applyTransform(); });
+  document.getElementById("graphZoomOut").addEventListener("click", function () { zoom = Math.max(0.5, zoom - 0.2); applyTransform(); });
+  document.getElementById("graphZoomReset").addEventListener("click", function () { panX = 0; panY = 0; zoom = 1; applyTransform(); });
+
+  svg.addEventListener("mousedown", function (e) { dragging = true; dragStartX = e.clientX - panX; dragStartY = e.clientY - panY; svg.style.cursor = "grabbing"; });
+  window.addEventListener("mousemove", function (e) { if (!dragging) return; panX = e.clientX - dragStartX; panY = e.clientY - dragStartY; applyTransform(); });
+  window.addEventListener("mouseup", function () { dragging = false; svg.style.cursor = "grab"; });
+
+  var initialEl = document.getElementById("initial-threat-graph-data");
+  if (initialEl) {
+    try { renderGraph(JSON.parse(initialEl.textContent)); } catch (e) {}
+  }
+})();
+</script>
+{% endblock %}

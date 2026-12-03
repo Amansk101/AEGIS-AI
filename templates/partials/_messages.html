@@ -1,0 +1,13 @@
+{% if messages %}
+    <div class="aegis-flash-stack" aria-live="polite">
+        {% for message in messages %}
+            {% with level=message.tags|default:'info' %}
+            <div class="alert aegis-alert aegis-alert-{{ level }} alert-dismissible fade show" role="alert">
+                <i class="bi bi-{% if level == 'success' %}check-circle{% elif level == 'danger' or level == 'error' %}shield-exclamation{% elif level == 'warning' %}exclamation-triangle{% else %}info-circle{% endif %} me-2"></i>
+                <span>{{ message }}</span>
+                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+            </div>
+            {% endwith %}
+        {% endfor %}
+    </div>
+{% endif %}

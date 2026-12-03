@@ -1,0 +1,72 @@
+{% load i18n %}
+<div class="aegis-card aegis-scanner-tile tone-cyan mb-4">
+  <div class="d-flex flex-wrap align-items-center justify-content-between gap-3">
+    <div class="d-flex align-items-center gap-3">
+      <div class="aegis-feature-icon is-cyan mb-0" style="width:52px;height:52px;" aria-hidden="true">
+        {% if kind == "message" %}
+          <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>
+            <path d="M8 9h8M8 13h5"/>
+          </svg>
+        {% elif kind == "url" %}
+          <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="9"/>
+            <path d="M3.6 9h16.8M3.6 15h16.8M12 3a14.5 14.5 0 0 1 0 18M12 3a14.5 14.5 0 0 0 0 18"/>
+          </svg>
+        {% elif kind == "upi" %}
+          <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 2 20 6v6c0 5.5-3.5 9.5-8 10-4.5-.5-8-4.5-8-10V6l8-4z"/>
+            <path d="M9 8h6M9 11h5a2 2 0 0 1-2 2H9l4 4"/>
+          </svg>
+        {% elif kind == "screenshot" %}
+          <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="3" y="4" width="18" height="16" rx="2"/>
+            <circle cx="8.5" cy="9.5" r="1.5"/>
+            <path d="m21 16-5-5-6 6-2-2-5 5"/>
+          </svg>
+        {% elif kind == "qr" %}
+          <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="3" y="3" width="7" height="7" rx="1"/>
+            <rect x="14" y="3" width="7" height="7" rx="1"/>
+            <rect x="3" y="14" width="7" height="7" rx="1"/>
+            <path d="M14 14h3v3h-3zM18 14h3v7h-7v-3"/>
+          </svg>
+        {% else %}
+          <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="9" y="2" width="6" height="11" rx="3"/>
+            <path d="M5 10a7 7 0 0 0 14 0M12 17v4M8 21h8"/>
+          </svg>
+        {% endif %}
+      </div>
+      <div>
+        <div class="aegis-muted text-small text-uppercase" style="letter-spacing:0.1em;">AEGIS AI · ROGUE/1.0 Pipeline</div>
+        <h2 class="h5 mb-0">{{ heading }}</h2>
+        <p class="aegis-muted text-small mb-0">{{ subtitle }}</p>
+      </div>
+    </div>
+    <div class="d-flex flex-wrap gap-2">
+      <a class="btn btn-sm btn-aegis-ghost" href="{% url 'scanner:centre' %}"><i class="bi bi-grid me-1"></i>{% trans "All Scanners" %}</a>
+      <a class="btn btn-sm btn-aegis-ghost" href="{% url 'scanner:history' %}"><i class="bi bi-clock-history me-1"></i>{% trans "History" %}</a>
+    </div>
+  </div>
+  <nav class="aegis-scanner-switcher" aria-label="{% trans 'Scanner switcher' %}">
+    <a class="aegis-switch-pill {% if kind == 'message' %}is-active{% endif %}" href="{% url 'scanner:message' %}">
+      <i class="bi bi-chat-square-text"></i> {% trans "Message" %}
+    </a>
+    <a class="aegis-switch-pill {% if kind == 'url' %}is-active{% endif %}" href="{% url 'scanner:url' %}">
+      <i class="bi bi-link-45deg"></i> {% trans "URL" %}
+    </a>
+    <a class="aegis-switch-pill {% if kind == 'upi' %}is-active{% endif %}" href="{% url 'scanner:upi' %}">
+      <i class="bi bi-currency-rupee"></i> {% trans "UPI Shield" %}
+    </a>
+    <a class="aegis-switch-pill {% if kind == 'screenshot' %}is-active{% endif %}" href="{% url 'scanner:screenshot' %}">
+      <i class="bi bi-image"></i> {% trans "Screenshot" %}
+    </a>
+    <a class="aegis-switch-pill {% if kind == 'qr' %}is-active{% endif %}" href="{% url 'scanner:qr' %}">
+      <i class="bi bi-qr-code-scan"></i> {% trans "QR Code" %}
+    </a>
+    <a class="aegis-switch-pill {% if kind == 'voice' %}is-active{% endif %}" href="{% url 'scanner:voice' %}">
+      <i class="bi bi-mic"></i> {% trans "Voice" %}
+    </a>
+  </nav>
+</div>

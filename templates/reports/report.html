@@ -1,0 +1,31 @@
+{% extends "app_base.html" %}
+{% load i18n %}
+
+{% block title %}{% trans "Report" %} {{ scan.reference_id }} · AEGIS AI{% endblock %}
+{% block topbar_title %}{% trans "Security report" %}{% endblock %}
+{% block topbar_subtitle %}<span class="aegis-muted text-small aegis-mono">{{ scan.reference_id }}</span>{% endblock %}
+
+{% block app_content %}
+<div class="d-flex flex-wrap gap-2 mb-3">
+    <a class="btn btn-aegis" href="{% url 'reports:pdf' reference_id=scan.reference_id %}">
+        <i class="bi bi-file-earmark-pdf me-2"></i>{% trans "Download PDF" %}
+    </a>
+    <a class="btn btn-aegis-ghost" href="{% url 'reports:csv' reference_id=scan.reference_id %}">
+        <i class="bi bi-filetype-csv me-2"></i>{% trans "Download CSV" %}
+    </a>
+    <a class="btn btn-aegis-ghost" href="{% url 'reports:json' reference_id=scan.reference_id %}">
+        <i class="bi bi-filetype-json me-2"></i>{% trans "Download JSON" %}
+    </a>
+    <a class="btn btn-aegis-ghost" href="{% url 'reports:print' reference_id=scan.reference_id %}" target="_blank" rel="noopener">
+        <i class="bi bi-printer me-2"></i>{% trans "Print view" %}
+    </a>
+    <a class="btn btn-aegis-ghost" href="{% url 'scanner:result' reference_id=scan.reference_id %}">
+        <i class="bi bi-file-earmark-text me-2"></i>{% trans "Scan detail" %}
+    </a>
+    <a class="btn btn-aegis-ghost" href="{% url 'reports:index' %}">
+        <i class="bi bi-list-ul me-2"></i>{% trans "All reports" %}
+    </a>
+</div>
+
+{% include "reports/_report_body.html" %}
+{% endblock %}

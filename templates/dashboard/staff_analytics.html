@@ -1,0 +1,203 @@
+{% extends "app_base.html" %}
+{% load humanize %}
+
+{% block title %}Scan Analytics · AEGIS AI{% endblock %}
+{% block topbar_title %}Scan Analytics{% endblock %}
+{% block topbar_subtitle %}<span class="aegis-muted text-small">Activity across the last {{ meta.trend_days }} days</span>{% endblock %}
+
+{% block app_content %}
+<div class="aegis-card mb-4">
+    <p class="aegis-muted text-small mb-0">
+        Trend window: last <strong>{{ meta.trend_days }}</strong> days · Generated
+        {{ meta.generated_at|date:"d M Y, H:i" }}. All figures are counts of recorded platform activity.
+    </p>
+</div>
+
+<div class="row g-4 mb-4">
+    <div class="col-lg-5">
+        <div class="aegis-card">
+            <h2 class="aegis-card-title">Risk levels</h2>
+            <p class="aegis-muted text-small mb-3">Counts of all scans by risk level.</p>
+            <div style="height:280px; position:relative;">
+                <canvas id="levelChart" role="img"
+                        aria-label="Doughnut chart of all scans by risk level"></canvas>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-7">
+        <div class="aegis-card">
+            <h2 class="aegis-card-title">Scans over the last {{ meta.trend_days }} days</h2>
+            <p class="aegis-muted text-small mb-3">Number of scans submitted each day.</p>
+            <div style="height:280px; position:relative;">
+                <canvas id="trendChart" role="img"
+                        aria-label="Line chart of scans submitted per day over the trend window"></canvas>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-6">
+        <div class="aegis-card">
+            <h2 class="aegis-card-title">Scan types</h2>
+            <p class="aegis-muted text-small mb-3">Number of scans recorded for each scan type.</p>
+            <div style="height:280px; position:relative;">
+                <canvas id="typeChart" role="img"
+                        aria-label="Bar chart of scan counts by scan type"></canvas>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-6">
+        <div class="aegis-card">
+            <h2 class="aegis-card-title">Threat indicators</h2>
+            <p class="aegis-muted text-small mb-3">Number of stored indicators by indicator type.</p>
+            <div style="height:280px; position:relative;">
+                <canvas id="indicatorChart" role="img"
+                        aria-label="Bar chart of stored threat indicators by indicator type"></canvas>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-12">
+        <div class="aegis-card">
+            <h2 class="aegis-card-title">Top detected threat categories</h2>
+            <p class="aegis-muted text-small mb-3">Most frequent indicator categories across all platform scans.</p>
+            <div style="height:260px; position:relative;">
+                <canvas id="categoryChart" role="img"
+                        aria-label="Bar chart of top detected threat categories"></canvas>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="aegis-card">
+    <h2 class="aegis-card-title mb-3">Scan type breakdown</h2>
+    {% if type_breakdown %}
+        <div class="aegis-table-wrap">
+            <table class="table align-middle mb-0">
+                <thead>
+                    <tr>
+                        <th scope="col">Scan type</th>
+                        <th scope="col" class="text-end">Total</th>
+                        <th scope="col" class="text-end">High-risk</th>
+                        <th scope="col" class="text-end">Awaiting review</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for row in type_breakdown %}
+                        <tr>
+                            <td>{{ row.label }}</td>
+                            <td class="text-end">{{ row.total|intcomma }}</td>
+                            <td class="text-end">{{ row.high|intcomma }}</td>
+                            <td class="text-end">{{ row.review|intcomma }}</td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    {% else %}
+        <div class="aegis-empty">
+            <i class="bi bi-bar-chart"></i>
+            <p class="mb-0 aegis-muted">No scan activity recorded yet.</p>
+        </div>
+    {% endif %}
+</div>
+
+<p class="aegis-muted text-small mt-3 mb-0">
+    These analytics reflect activity counts (scans and indicators), not detection accuracy.
+</p>
+{% endblock %}
+
+{% block extra_js %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+{{ level_chart|json_script:"level-chart-data" }}
+{{ trend_chart|json_script:"trend-chart-data" }}
+{{ type_chart|json_script:"type-chart-data" }}
+{{ indicator_chart|json_script:"indicator-chart-data" }}
+{{ category_chart|json_script:"category-chart-data" }}
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+    var charts = window.AegisCharts;
+    if (!charts || !window.Chart) return;
+
+    var level = JSON.parse(document.getElementById('level-chart-data').textContent);
+    var trend = JSON.parse(document.getElementById('trend-chart-data').textContent);
+    var type = JSON.parse(document.getElementById('type-chart-data').textContent);
+    var indicator = JSON.parse(document.getElementById('indicator-chart-data').textContent);
+    var category = JSON.parse(document.getElementById('category-chart-data').textContent);
+
+    new window.Chart(document.getElementById('levelChart'), {
+        type: 'doughnut',
+        data: {
+            labels: level.labels,
+            datasets: [{
+                data: level.values,
+                backgroundColor: level.colors,
+                borderColor: '#111827',
+                borderWidth: 2
+            }]
+        },
+        options: charts.doughnut()
+    });
+
+    new window.Chart(document.getElementById('trendChart'), {
+        type: 'line',
+        data: {
+            labels: trend.labels,
+            datasets: [{
+                label: 'Scans',
+                data: trend.values,
+                borderColor: charts.palette.cyan,
+                backgroundColor: 'rgba(34, 211, 238, 0.16)',
+                fill: true,
+                tension: 0.3,
+                pointRadius: 2
+            }]
+        },
+        options: charts.baseOptions()
+    });
+
+    new window.Chart(document.getElementById('typeChart'), {
+        type: 'bar',
+        data: {
+            labels: type.labels,
+            datasets: [{
+                label: 'Scans',
+                data: type.values,
+                backgroundColor: charts.palette.blue,
+                borderRadius: 6
+            }]
+        },
+        options: charts.baseOptions()
+    });
+
+    new window.Chart(document.getElementById('indicatorChart'), {
+        type: 'bar',
+        data: {
+            labels: indicator.labels,
+            datasets: [{
+                label: 'Indicators',
+                data: indicator.values,
+                backgroundColor: charts.palette.gold,
+                borderRadius: 6
+            }]
+        },
+        options: charts.baseOptions()
+    });
+
+    new window.Chart(document.getElementById('categoryChart'), {
+        type: 'bar',
+        data: {
+            labels: category.labels.length ? category.labels : ['No detections yet'],
+            datasets: [{
+                label: 'Detections',
+                data: category.values.length ? category.values : [0],
+                backgroundColor: charts.palette.cyan,
+                borderRadius: 6
+            }]
+        },
+        options: charts.baseOptions()
+    });
+});
+</script>
+{% endblock %}

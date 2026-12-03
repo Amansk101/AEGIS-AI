@@ -1,0 +1,44 @@
+{% extends "public_base.html" %}
+{% block title %}Create your account · AEGIS AI{% endblock %}
+
+{% block page_content %}
+<div class="aegis-auth-wrap">
+    <div class="aegis-auth-card">
+        <span class="aegis-hero-eyebrow"><i class="bi bi-shield-plus"></i> Get protected</span>
+        <h1 class="h3 mt-3 mb-1">Create your AEGIS AI account</h1>
+        <p class="aegis-muted mb-4">
+            Free to use. AEGIS AI never asks for your OTP, UPI PIN, password or card details.
+        </p>
+
+        {% if form.non_field_errors %}
+            <div class="alert aegis-alert aegis-alert-danger">{{ form.non_field_errors }}</div>
+        {% endif %}
+
+        <form method="post" novalidate>
+            {% csrf_token %}
+            <div class="row g-3">
+                {% include "partials/_field.html" with field=form.username %}
+                {% include "partials/_field.html" with field=form.email %}
+                {% include "partials/_field.html" with field=form.display_name %}
+                {% include "partials/_field.html" with field=form.password1 %}
+                {% include "partials/_field.html" with field=form.password2 %}
+                {% include "partials/_field.html" with field=form.accept_terms %}
+            </div>
+
+            <button class="btn btn-aegis w-100 mt-4" type="submit">
+                <i class="bi bi-person-plus me-2"></i>Create account
+            </button>
+        </form>
+
+        <p class="aegis-muted text-small mt-3 mb-0">
+            Read the <a href="{% url 'core:terms' %}">Terms and Conditions</a> and the
+            <a href="{% url 'core:privacy' %}">Privacy Policy</a>.
+        </p>
+
+        <hr class="my-4">
+        <p class="mb-0 text-center aegis-muted">
+            Already registered? <a href="{% url 'accounts:login' %}">Sign in</a>
+        </p>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,99 @@
+{% extends "public_base.html" %}
+
+{% block title %}Terms and Conditions · AEGIS AI{% endblock %}
+{% block robots %}noindex, follow{% endblock %}
+
+{% block page_content %}
+<section class="aegis-section">
+    <div class="container aegis-max-46">
+        <h1>Terms and Conditions</h1>
+        <p class="aegis-muted">Last updated: {{ legal_updated }}</p>
+
+        <h2 class="mt-4">1. Acceptance</h2>
+        <p class="aegis-muted">
+            By creating an account or using AEGIS AI you accept these terms. If you do not agree, do not use
+            the platform.
+        </p>
+
+        <h2 class="mt-4">2. What the service is</h2>
+        <p class="aegis-muted">
+            AEGIS AI is an analysis and awareness tool. It examines content you submit and produces an
+            explainable risk assessment together with prevention guidance.
+        </p>
+
+        <h2 class="mt-4">3. What the service is not</h2>
+        <ul class="aegis-muted">
+            <li>AEGIS AI is not a bank, payment service provider or law-enforcement body.</li>
+            <li>It performs no real bank-account or UPI verification and has no payment-network integration.</li>
+            <li>It cannot block, reverse, freeze or recover payments or accounts.</li>
+            <li>It does not guarantee that content is fraudulent, nor that content is safe.</li>
+            <li>It performs no speaker identification and does not claim to detect voice cloning.</li>
+            <li>It does not independently verify the accuracy of external reputation providers.</li>
+        </ul>
+
+        <h2 class="mt-4">4. Risk scores</h2>
+        <p class="aegis-muted">
+            Risk scores express likelihood based on the evidence supplied to the platform. They are produced
+            by configurable rules, are not calibrated accuracy measurements, and must not be relied upon as the
+            sole basis for a financial, legal or business decision. A low score is not certification that
+            content is safe.
+        </p>
+
+        <h2 class="mt-4">5. Acceptable use</h2>
+        <p class="aegis-muted">You must not use AEGIS AI to:</p>
+        <ul class="aegis-muted">
+            <li>Submit content you are not lawfully permitted to share.</li>
+            <li>Attempt to attack, overload, probe or bypass the platform's security controls.</li>
+            <li>Harass, defame or falsely accuse any person or organisation.</li>
+            <li>Submit another person's private data without their consent.</li>
+            <li>Reverse-engineer the service or resell it without written permission.</li>
+        </ul>
+
+        <h2 class="mt-4">6. Accounts</h2>
+        <p class="aegis-muted">
+            You are responsible for keeping your credentials secure and for all activity under your account.
+            Accounts may be suspended where there is evidence of abuse, and every suspension is recorded in the
+            audit trail.
+        </p>
+
+        <h2 class="mt-4">7. Threat intelligence submissions</h2>
+        <p class="aegis-muted">
+            Submitting a threat report does not make the reported indicator a verified threat. Only an
+            authorised administrator can verify an indicator, and user submissions are never promoted
+            automatically.
+        </p>
+
+        <h2 class="mt-4">8. Availability</h2>
+        <p class="aegis-muted">
+            Optional features — AI explanations, speech transcription, OCR and external reputation lookups —
+            depend on third-party services and configuration. They may be unavailable at any time, in which
+            case the platform reports the limitation instead of substituting a fabricated result.
+        </p>
+
+        <h2 class="mt-4">9. Limitation of liability</h2>
+        <p class="aegis-muted">
+            To the maximum extent permitted by law, AEGIS AI is provided "as is" without warranties of any
+            kind. The platform is not liable for financial loss, loss of data or indirect damages arising from
+            decisions taken on the basis of a risk assessment.
+        </p>
+
+        <h2 class="mt-4">10. Intellectual property</h2>
+        <p class="aegis-muted">
+            The AEGIS AI name, interface, detection rules and documentation belong to the project owners. You
+            retain ownership of the content you submit, while granting the platform permission to process it in
+            order to produce your analysis.
+        </p>
+
+        <h2 class="mt-4">11. Governing terms and changes</h2>
+        <p class="aegis-muted">
+            These terms may be updated as the platform evolves; the date at the top of the page reflects the
+            current version. Continued use after an update constitutes acceptance of the revised terms.
+        </p>
+
+        <h2 class="mt-4">12. Contact</h2>
+        <p class="aegis-muted">
+            Questions about these terms can be sent through the <a href="{% url 'core:contact' %}">contact form</a>.
+        </p>
+    </div>
+</section>
+{% endblock %}

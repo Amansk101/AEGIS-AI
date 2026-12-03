@@ -1,0 +1,62 @@
+# AEGIS AI – runtime dependencies
+#
+# Pinned to the versions the project was developed and tested against
+# (Python 3.14, Django 6.1). Install with:
+#
+#     python -m venv .venv
+#     .\.venv\Scripts\python.exe -m pip install -r requirements.txt
+#
+# The list below is intentionally minimal: every package here is required for
+# the platform to start. Optional capabilities (OCR, speech-to-text, QR
+# decoding, PDF export, external reputation feeds) are listed as commented
+# extras at the bottom and are NOT installed by default.
+
+# --- web framework ---------------------------------------------------------
+Django==6.1.3
+djangorestframework==3.18.3
+
+# --- database --------------------------------------------------------------
+psycopg==3.3.9
+psycopg-binary==3.3.9
+dj-database-url==3.1.2
+
+# --- configuration & static serving ----------------------------------------
+python-dotenv==1.2.4
+whitenoise==6.12.0
+
+# --- image & PDF reporting -------------------------------------------------
+pillow==13.0.0
+reportlab==5.1.3
+
+# --- production server -----------------------------------------------------
+gunicorn==27.0.1
+
+# --- transitive pins (installed with the packages above) -------------------
+asgiref==3.13.0
+sqlparse==0.6.1
+tzdata==2026.6
+
+# ---------------------------------------------------------------------------
+# OPTIONAL EXTRAS – install only the ones you actually need.
+#
+# Each detector degrades gracefully: when its dependency is missing the
+# corresponding scanner returns the NEEDS_REVIEW verdict with an explicit
+# limitation instead of failing or guessing.
+#
+# Screenshot OCR (apps/scanner/detectors/ocr.py):
+#   pytesseract>=0.3.13          # requires the Tesseract binary (set TESSERACT_CMD)
+#   easyocr>=1.7.2               # pure-Python fallback, downloads model weights
+#
+# QR decoding (apps/scanner/detectors/qr.py):
+#   opencv-python-headless>=4.10.0
+#   pyzbar>=0.1.9                # requires the native zbar library
+#
+# Speech-to-text (apps/scanner/detectors/voice.py):
+#   faster-whisper>=1.0.3        # preferred: CTranslate2 backend
+#   openai-whisper>=20240930     # alternative backend
+#
+# PDF report export (apps/reports/services.py):
+#   reportlab>=4.2.0             # without it, /reports/<id>/pdf/ redirects to the print view
+#
+# External reputation feeds (apps/scanner/detectors/reputation.py) use only the
+# Python standard library, so no extra package is required.

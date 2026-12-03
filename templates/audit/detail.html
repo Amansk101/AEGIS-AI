@@ -1,0 +1,62 @@
+{% extends "app_base.html" %}
+
+{% block title %}Audit Entry · AEGIS AI{% endblock %}
+{% block topbar_title %}Audit Entry{% endblock %}
+{% block topbar_subtitle %}<span class="aegis-muted text-small">Entry #{{ entry.pk }}</span>{% endblock %}
+
+{% block app_content %}
+<div class="d-flex justify-content-end mb-3">
+    <a class="btn btn-aegis-ghost" href="{% url 'audit:list' %}">
+        <i class="bi bi-arrow-left me-2"></i>Back to audit logs
+    </a>
+</div>
+
+<div class="aegis-card">
+    <h2 class="aegis-card-title">Event details</h2>
+    <div class="aegis-signal-row">
+        <span class="aegis-muted">Timestamp</span>
+        <span class="aegis-mono">{{ entry.created_at|date:"d M Y H:i:s" }}</span>
+    </div>
+    <div class="aegis-signal-row">
+        <span class="aegis-muted">Action</span>
+        <span>{{ entry.action_label }}</span>
+    </div>
+    <div class="aegis-signal-row">
+        <span class="aegis-muted">Severity</span>
+        <span>{{ entry.get_severity_display }}</span>
+    </div>
+    <div class="aegis-signal-row">
+        <span class="aegis-muted">Actor</span>
+        <span>{{ entry.actor_label|default:"anonymous" }}</span>
+    </div>
+    <div class="aegis-signal-row">
+        <span class="aegis-muted">Target type</span>
+        <span>{{ entry.target_type|default:"—" }}</span>
+    </div>
+    <div class="aegis-signal-row">
+        <span class="aegis-muted">Target id</span>
+        <span class="aegis-mono">{{ entry.target_id|default:"—" }}</span>
+    </div>
+    <div class="aegis-signal-row">
+        <span class="aegis-muted">Description</span>
+        <span>{{ entry.description|default:"—" }}</span>
+    </div>
+    <div class="aegis-signal-row">
+        <span class="aegis-muted">IP address</span>
+        <span class="aegis-mono">{{ entry.ip_address|default:"—" }}</span>
+    </div>
+    <div class="aegis-signal-row">
+        <span class="aegis-muted">Request id</span>
+        <span class="aegis-mono">{{ entry.request_id|default:"—" }}</span>
+    </div>
+
+    <div class="mt-3">
+        <span class="aegis-muted d-block mb-2">Metadata</span>
+        <pre class="aegis-code mb-0">{{ entry.metadata }}</pre>
+    </div>
+
+    <p class="aegis-muted text-small mt-3 mb-0">
+        <i class="bi bi-shield-lock me-1"></i>The audit log stores metadata only and never stores message bodies or credentials.
+    </p>
+</div>
+{% endblock %}

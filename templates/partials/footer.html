@@ -1,0 +1,43 @@
+<footer class="aegis-footer">
+    <div class="container">
+        <div class="row g-4">
+            <div class="col-lg-4">
+                <div class="aegis-footer-brand">{{ brand.name }}</div>
+                <p class="aegis-footer-tagline">{{ brand.tagline }}</p>
+                <p class="aegis-muted small mb-0">
+                    AEGIS AI analyses the evidence you provide and explains the result. It does not
+                    withdraw money, verify bank accounts or guarantee that content is safe.
+                </p>
+            </div>
+            <div class="col-6 col-lg-2">
+                <h2 class="aegis-footer-heading">Platform</h2>
+                <ul class="aegis-footer-links">
+                    <li><a href="{% url 'core:features' %}">Features</a></li>
+                    <li><a href="{% url 'core:how_it_works' %}">How It Works</a></li>
+                    <li><a href="{% url 'core:security' %}">Security &amp; Privacy</a></li>
+                    <li><a href="{% url 'core:responsible_ai' %}">Responsible AI</a></li>
+                </ul>
+            </div>
+            <div class="col-6 col-lg-2">
+                <h2 class="aegis-footer-heading">Company</h2>
+                <ul class="aegis-footer-links">
+                    <li><a href="{% url 'core:about' %}">About</a></li>
+                    <li><a href="{% url 'core:faq' %}">FAQ</a></li>
+                    <li><a href="{% url 'core:contact' %}">Contact</a></li>
+                </ul>
+            </div>
+            <div class="col-6 col-lg-2">
+                <h2 class="aegis-footer-heading">Legal</h2>
+                <ul class="aegis-footer-links">
+                    <li><a href="{% url 'core:privacy' %}">Privacy Policy</a></li>
+                    <li><a href="{% url 'core:terms' %}">Terms &amp; Conditions</a></li>
+                </ul>
+            </div>
+        </div>
+        <hr class="aegis-footer-divider">
+        <div class="d-flex flex-wrap justify-content-between gap-2 small aegis-muted">
+            <span>&copy; {% now "Y" %} AEGIS AI. All rights reserved.</span>
+            <span>Risk scores express likelihood based on supplied evidence — not proof of fraud.</span>
+        </div>
+    </div>
+</footer>

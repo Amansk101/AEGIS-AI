@@ -1,0 +1,57 @@
+{% extends "app_base.html" %}
+
+{% block title %}Profile · AEGIS AI{% endblock %}
+{% block topbar_title %}Your profile{% endblock %}
+{% block topbar_subtitle %}<span class="aegis-muted text-small">Manage your details and notification preferences</span>{% endblock %}
+
+{% block app_content %}
+<div class="row g-4">
+    <div class="col-lg-7">
+        <div class="aegis-card">
+            <h2 class="aegis-card-title mb-3">Account details</h2>
+
+            {% if form.non_field_errors %}
+                <div class="alert aegis-alert aegis-alert-danger">{{ form.non_field_errors }}</div>
+            {% endif %}
+
+            <form method="post" novalidate>
+                {% csrf_token %}
+                <div class="row g-3">
+                    {% include "partials/_field.html" with field=form.display_name %}
+                    {% include "partials/_field.html" with field=form.email %}
+                    {% include "partials/_field.html" with field=form.organisation %}
+                    {% include "partials/_field.html" with field=form.preferred_language %}
+                    {% include "partials/_field.html" with field=form.notify_high_risk %}
+                    {% include "partials/_field.html" with field=form.email_notifications %}
+                </div>
+                <button class="btn btn-aegis mt-4" type="submit">
+                    <i class="bi bi-save me-2"></i>Save changes
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <div class="col-lg-5">
+        <div class="aegis-card">
+            <h2 class="aegis-card-title">Account summary</h2>
+            <div class="aegis-signal-row"><span class="aegis-muted">Username</span><span class="aegis-mono">{{ user.get_username }}</span></div>
+            <div class="aegis-signal-row"><span class="aegis-muted">Role</span><span>{% if user.is_staff %}Administrator{% else %}Member{% endif %}</span></div>
+            <div class="aegis-signal-row"><span class="aegis-muted">Scans recorded</span><span>{{ scan_count }}</span></div>
+            <div class="aegis-signal-row"><span class="aegis-muted">Joined</span><span>{{ user.date_joined|date:"d M Y" }}</span></div>
+            <div class="aegis-signal-row"><span class="aegis-muted">Last activity</span><span>{{ profile.last_seen_at|date:"d M Y, H:i"|default:"—" }}</span></div>
+            <div class="aegis-signal-row"><span class="aegis-muted">Terms accepted</span><span>{{ profile.accepted_terms_at|date:"d M Y"|default:"—" }}</span></div>
+        </div>
+
+        <div class="aegis-card mt-4">
+            <h2 class="aegis-card-title">Security</h2>
+            <p class="aegis-muted text-small">
+                Change your password, review security events and delete your account from the account
+                security page.
+            </p>
+            <a class="btn btn-aegis-ghost w-100" href="{% url 'accounts:security' %}">
+                <i class="bi bi-shield-lock me-2"></i>Open account security
+            </a>
+        </div>
+    </div>
+</div>
+{% endblock %}

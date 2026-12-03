@@ -1,0 +1,125 @@
+{% extends "app_base.html" %}
+
+{% block title %}System Configuration · AEGIS AI{% endblock %}
+{% block topbar_title %}System Configuration{% endblock %}
+{% block topbar_subtitle %}<span class="aegis-muted text-small">Read-only deployment state</span>{% endblock %}
+
+{% block app_content %}
+<div class="aegis-alert aegis-alert-info p-3 mb-4" role="note">
+    <i class="bi bi-info-circle me-2"></i>
+    This page never displays secret values. It only shows whether each capability is configured, so you can
+    see what the deployment can actually do.
+</div>
+
+<div class="row g-4">
+    <div class="col-lg-7">
+        <div class="aegis-card">
+            <h2 class="aegis-card-title mb-3">Capabilities</h2>
+            {% if capabilities %}
+                <div class="aegis-table-wrap">
+                    <table class="table align-middle mb-0">
+                        <thead>
+                            <tr>
+                                <th scope="col">Capability</th>
+                                <th scope="col">State</th>
+                                <th scope="col">Detail</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for cap in capabilities %}
+                                <tr>
+                                    <td>{{ cap.label }}</td>
+                                    <td>
+                                        {% if cap.enabled %}
+                                            <span class="aegis-risk-chip risk-low">
+                                                <i class="bi bi-check-circle"></i>Configured
+                                            </span>
+                                        {% else %}
+                                            <span class="aegis-chip">
+                                                <i class="bi bi-dash-circle"></i>Not configured
+                                            </span>
+                                        {% endif %}
+                                    </td>
+                                    <td class="aegis-muted">{{ cap.detail }}</td>
+                                </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            {% else %}
+                <div class="aegis-empty">
+                    <i class="bi bi-toggles"></i>
+                    <p class="mb-0 aegis-muted">No capability information available.</p>
+                </div>
+            {% endif %}
+        </div>
+
+        <div class="aegis-card mt-4">
+            <h2 class="aegis-card-title mb-3">Rate limits</h2>
+            {% if rate_limits %}
+                <div class="aegis-table-wrap">
+                    <table class="table align-middle mb-0">
+                        <thead>
+                            <tr>
+                                <th scope="col">Action</th>
+                                <th scope="col">Limit</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for key, value in rate_limits.items %}
+                                <tr>
+                                    <td>
+                                        {% if key == 'scanner_submit' %}Scanner submissions
+                                        {% elif key == 'assistant_message' %}Assistant messages
+                                        {% elif key == 'contact_form' %}Contact form
+                                        {% elif key == 'login_attempt' %}Login attempts
+                                        {% else %}{{ key }}{% endif %}
+                                    </td>
+                                    <td class="aegis-mono">{{ value }}</td>
+                                </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            {% else %}
+                <div class="aegis-empty">
+                    <i class="bi bi-speedometer"></i>
+                    <p class="mb-0 aegis-muted">No rate limits configured.</p>
+                </div>
+            {% endif %}
+        </div>
+    </div>
+
+    <div class="col-lg-5">
+        <div class="aegis-card">
+            <h2 class="aegis-card-title mb-3">Risk score bands</h2>
+            <div class="aegis-signal-row"><span class="aegis-muted">LOW</span><span>0–{{ thresholds.LOW }}</span></div>
+            <div class="aegis-signal-row"><span class="aegis-muted">MEDIUM</span><span>{{ thresholds.LOW|add:"1" }}–{{ thresholds.MEDIUM }}</span></div>
+            <div class="aegis-signal-row"><span class="aegis-muted">HIGH</span><span>{{ thresholds.MEDIUM|add:"1" }}–{{ thresholds.HIGH }}</span></div>
+            <div class="aegis-signal-row"><span class="aegis-muted">CRITICAL</span><span>{{ thresholds.HIGH|add:"1" }}–100</span></div>
+            <p class="aegis-muted text-small mt-3 mb-0">
+                A scan is marked <strong>NEEDS_REVIEW</strong> when the supplied evidence is insufficient to
+                place it in a band with confidence.
+            </p>
+        </div>
+
+        <div class="aegis-card mt-4">
+            <h2 class="aegis-card-title mb-3">Platform settings</h2>
+            <div class="aegis-signal-row"><span class="aegis-muted">Retention (uploads)</span><span>{{ retention_days }} days</span></div>
+            <div class="aegis-signal-row"><span class="aegis-muted">Max image upload</span><span>{{ max_upload.image_mb }} MB</span></div>
+            <div class="aegis-signal-row"><span class="aegis-muted">Max audio upload</span><span>{{ max_upload.audio_mb }} MB</span></div>
+            <div class="aegis-signal-row"><span class="aegis-muted">Risk engine version</span><span class="aegis-mono">{{ engine_version }}</span></div>
+            <div class="aegis-signal-row">
+                <span class="aegis-muted">DEBUG</span>
+                <span>
+                    {% if debug %}
+                        <span class="aegis-risk-chip risk-high">On</span>
+                    {% else %}
+                        <span class="aegis-risk-chip risk-low">Off</span>
+                    {% endif %}
+                </span>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

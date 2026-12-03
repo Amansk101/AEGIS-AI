@@ -1,0 +1,77 @@
+{% extends "app_base.html" %}
+
+{% block title %}Account security · AEGIS AI{% endblock %}
+{% block topbar_title %}Account security{% endblock %}
+{% block topbar_subtitle %}<span class="aegis-muted text-small">Password, sessions and account deletion</span>{% endblock %}
+
+{% block app_content %}
+<div class="row g-4">
+    <div class="col-lg-7">
+        <div class="aegis-card">
+            <h2 class="aegis-card-title"><i class="bi bi-key me-2 aegis-cyan"></i>Password</h2>
+            <p class="aegis-muted text-small">
+                Use at least 10 characters. AEGIS AI stores only a secure hash and never logs your password.
+            </p>
+            <a class="btn btn-aegis" href="{% url 'accounts:password_change' %}">Change password</a>
+        </div>
+
+        <div class="aegis-card mt-4">
+            <h2 class="aegis-card-title"><i class="bi bi-journal-text me-2 aegis-cyan"></i>Recent security events</h2>
+            {% if recent_audit %}
+                <div class="aegis-timeline mt-3">
+                    {% for entry in recent_audit %}
+                        <div class="aegis-timeline-item{% if entry.severity == 'WARNING' %} is-warning{% elif entry.severity == 'CRITICAL' %} is-critical{% endif %}">
+                            <div class="d-flex justify-content-between gap-2">
+                                <strong>{{ entry.action_label }}</strong>
+                                <span class="aegis-muted text-small">{{ entry.created_at|date:"d M Y, H:i" }}</span>
+                            </div>
+                            <div class="aegis-muted text-small">{{ entry.description|default:"—" }}</div>
+                        </div>
+                    {% endfor %}
+                </div>
+            {% else %}
+                <div class="aegis-empty">
+                    <i class="bi bi-journal"></i>
+                    <p class="mb-0 aegis-muted">No security events recorded yet.</p>
+                </div>
+            {% endif %}
+        </div>
+
+        <div class="aegis-card mt-4">
+            <h2 class="aegis-card-title"><i class="bi bi-exclamation-octagon me-2" style="color: var(--aegis-critical)"></i>Delete account</h2>
+            <p class="aegis-muted text-small mb-3">
+                Deleting your account permanently removes your scans, uploaded files, reports,
+                conversations and notifications. Financial actions cannot be undone by AEGIS AI because the
+                platform never performs any.
+            </p>
+            <a class="btn btn-aegis-danger" href="{% url 'accounts:delete_account' %}">Delete my account</a>
+        </div>
+    </div>
+
+    <div class="col-lg-5">
+        <div class="aegis-card">
+            <h2 class="aegis-card-title">How AEGIS AI protects your account</h2>
+            <ul class="aegis-muted text-small mb-0 ps-3">
+                <li>Passwords hashed with Django's password hashers.</li>
+                <li>CSRF protection on every state-changing request.</li>
+                <li>HTTP-only session cookies, secure in production.</li>
+                <li>Rate limiting on sign-in attempts.</li>
+                <li>Audit logging of sign-ins, password changes and deletions.</li>
+                <li>Session-scoped access; no cross-account visibility.</li>
+            </ul>
+        </div>
+
+        <div class="aegis-card mt-4">
+            <h2 class="aegis-card-title">Session</h2>
+            <div class="aegis-signal-row"><span class="aegis-muted">Signed in as</span><span class="aegis-mono">{{ user.get_username }}</span></div>
+            <div class="aegis-signal-row"><span class="aegis-muted">Session expires</span><span>{{ request.session.get_expiry_age|default:"—" }} s after last request</span></div>
+            <form method="post" action="{% url 'accounts:logout' %}" class="mt-3">
+                {% csrf_token %}
+                <button class="btn btn-aegis-ghost w-100" type="submit">
+                    <i class="bi bi-box-arrow-right me-2"></i>Sign out of this session
+                </button>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}

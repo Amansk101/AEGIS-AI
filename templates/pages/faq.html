@@ -1,0 +1,47 @@
+{% extends "public_base.html" %}
+
+{% block title %}FAQ · AEGIS AI{% endblock %}
+{% block meta_description %}Frequently asked questions about AEGIS AI risk scores, confidence, privacy, limitations and the AI assistant.{% endblock %}
+
+{% block page_content %}
+<section class="aegis-section">
+    <div class="container aegis-max-46">
+        <div class="aegis-section-head">
+            <span class="aegis-hero-eyebrow"><i class="bi bi-question-circle"></i> FAQ</span>
+            <h1 class="mt-3">Questions people ask first</h1>
+        </div>
+
+        <div class="accordion" id="faqAccordion">
+            {% for question, answer in faq_items %}
+                <div class="accordion-item">
+                    <h2 class="accordion-header" id="faqHead{{ forloop.counter }}">
+                        <button class="accordion-button{% if not forloop.first %} collapsed{% endif %}" type="button"
+                                data-bs-toggle="collapse" data-bs-target="#faqBody{{ forloop.counter }}"
+                                aria-expanded="{% if forloop.first %}true{% else %}false{% endif %}"
+                                aria-controls="faqBody{{ forloop.counter }}">
+                            {{ question }}
+                        </button>
+                    </h2>
+                    <div id="faqBody{{ forloop.counter }}"
+                         class="accordion-collapse collapse{% if forloop.first %} show{% endif %}"
+                         aria-labelledby="faqHead{{ forloop.counter }}" data-bs-parent="#faqAccordion">
+                        <div class="accordion-body">{{ answer }}</div>
+                    </div>
+                </div>
+            {% endfor %}
+        </div>
+
+        <div class="aegis-card mt-5">
+            <h2 class="aegis-card-title">Still unsure about something?</h2>
+            <p class="aegis-muted">
+                If a message is pressuring you for money, an OTP or remote access right now, stop the
+                interaction and verify through an official channel first.
+            </p>
+            <div class="d-flex flex-wrap gap-2">
+                <a class="btn btn-aegis-gold" href="{% url 'core:contact' %}">Contact AEGIS AI</a>
+                <a class="btn btn-aegis-ghost" href="{% url 'core:security' %}">Security &amp; privacy</a>
+            </div>
+        </div>
+    </div>
+</section>
+{% endblock %}

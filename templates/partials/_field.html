@@ -1,0 +1,21 @@
+{% comment %}Renders one form field with label, help text and errors.
+Usage: {% include "partials/_field.html" with field=form.username wrapper="col-md-6" %}{% endcomment %}
+<div class="{{ wrapper|default:'col-12' }}">
+    {% if field.field.widget.input_type == "checkbox" %}
+        <div class="form-check mt-2">
+            {{ field }}
+            <label class="form-check-label" for="{{ field.id_for_label }}">{{ field.label }}</label>
+        </div>
+    {% else %}
+        <label class="form-label" for="{{ field.id_for_label }}">
+            {{ field.label }}{% if field.field.required %} <span class="aegis-gold">*</span>{% endif %}
+        </label>
+        {{ field }}
+        {% if field.help_text %}
+            <div class="form-text" id="{{ field.id_for_label }}_help">{{ field.help_text|safe }}</div>
+        {% endif %}
+    {% endif %}
+    {% for error in field.errors %}
+        <span class="aegis-field-error">{{ error }}</span>
+    {% endfor %}
+</div>

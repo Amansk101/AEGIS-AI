@@ -1,0 +1,99 @@
+{% extends "app_base.html" %}
+{% load humanize %}
+
+{% block title %}My Threat Reports · AEGIS AI{% endblock %}
+{% block topbar_title %}My Threat Reports{% endblock %}
+{% block topbar_subtitle %}<span class="aegis-muted text-small">Submissions you have sent to the AEGIS AI team</span>{% endblock %}
+
+{% block app_content %}
+<div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
+    <div class="aegis-muted text-small">
+        A user submission only becomes part of the intelligence base after an administrator verifies it.
+    </div>
+    <a class="btn btn-sm btn-aegis" href="{% url 'intelligence:submit_report' %}">
+        <i class="bi bi-flag me-1"></i>Report a threat
+    </a>
+</div>
+
+<div class="aegis-callout aegis-callout-info mb-3">
+    <i class="bi bi-info-circle me-1"></i>
+    Submitting a report does <strong>not</strong> mark it as verified. Each submission is reviewed by a
+    human administrator, and it only influences future verdicts once an administrator approves it.
+</div>
+
+{% if page_obj.object_list %}
+    <div class="aegis-table-wrap">
+        <table class="table align-middle mb-0">
+            <thead>
+                <tr>
+                    <th>Type</th>
+                    <th>Value</th>
+                    <th>Status</th>
+                    <th>Submitted</th>
+                    <th>Review note</th>
+                    <th>Outcome</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for report in page_obj %}
+                    <tr>
+                        <td>{{ report.get_indicator_type_display }}</td>
+                        <td>
+                            <span class="aegis-mono aegis-truncate" style="display:inline-block; max-width:260px;"
+                                  title="{{ report.value }}">{{ report.value|truncatechars:48 }}</span>
+                        </td>
+                        <td>
+                            <span class="badge bg-{{ report.status_badge }}{% if report.status_badge == 'warning' %} text-dark{% endif %}">
+                                {{ report.get_status_display }}
+                            </span>
+                        </td>
+                        <td class="aegis-muted text-small">{{ report.created_at|naturaltime }}</td>
+                        <td class="aegis-muted text-small">
+                            {{ report.review_note|default:"—" }}
+                        </td>
+                        <td>
+                            {% if report.promoted_indicator %}
+                                <span class="aegis-chip">
+                                    <i class="bi bi-patch-check text-success" aria-hidden="true"></i>Verified indicator
+                                </span>
+                            {% else %}
+                                <span class="aegis-muted text-small">Not promoted</span>
+                            {% endif %}
+                        </td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+    {% if page_obj.has_other_pages %}
+        <nav class="mt-3" aria-label="Report pages">
+            <ul class="pagination pagination-sm mb-0">
+                <li class="page-item {% if not page_obj.has_previous %}disabled{% endif %}">
+                    <a class="page-link"
+                       href="?page={% if page_obj.has_previous %}{{ page_obj.previous_page_number }}{% else %}1{% endif %}">
+                        Previous
+                    </a>
+                </li>
+                <li class="page-item disabled">
+                    <span class="page-link">Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}</span>
+                </li>
+                <li class="page-item {% if not page_obj.has_next %}disabled{% endif %}">
+                    <a class="page-link"
+                       href="?page={% if page_obj.has_next %}{{ page_obj.next_page_number }}{% else %}{{ page_obj.paginator.num_pages }}{% endif %}">
+                        Next
+                    </a>
+                </li>
+            </ul>
+        </nav>
+    {% endif %}
+{% else %}
+    <div class="aegis-empty">
+        <i class="bi bi-flag" aria-hidden="true"></i>
+        <p class="mb-2">You have not reported any threats yet.</p>
+        <a class="btn btn-sm btn-aegis" href="{% url 'intelligence:submit_report' %}">
+            <i class="bi bi-flag me-1"></i>Report a threat
+        </a>
+    </div>
+{% endif %}
+{% endblock %}

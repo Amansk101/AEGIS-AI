@@ -1,0 +1,140 @@
+{% extends "app_base.html" %}
+{% load humanize %}
+
+{% block title %}Dataset Management · AEGIS AI{% endblock %}
+{% block topbar_title %}Dataset Management{% endblock %}
+{% block topbar_subtitle %}<span class="aegis-muted text-small">Redacted, labeled samples for deterministic evaluation &amp; fine-tuning readiness</span>{% endblock %}
+
+{% block app_content %}
+<div class="row g-3 mb-4">
+    <div class="col-md-4">
+        <div class="aegis-stat">
+            <div class="aegis-stat-label">Verified Samples</div>
+            <div class="aegis-stat-value">{{ verified_count|intcomma }}</div>
+            <div class="aegis-stat-foot">Eligible for evaluation &amp; JSONL export</div>
+        </div>
+    </div>
+    <div class="col-md-8 d-flex align-items-center justify-content-md-end flex-wrap gap-2">
+        <form method="post" action="{% url 'intelligence:dataset_seed' %}">
+            {% csrf_token %}
+            <button type="submit" class="btn btn-aegis-ghost">
+                <i class="bi bi-database-add me-2"></i>Seed starter dataset
+            </button>
+        </form>
+        <a class="btn btn-aegis-ghost" href="{% url 'intelligence:dataset_export' %}">
+            <i class="bi bi-download me-2"></i>Export verified JSONL
+        </a>
+        <a class="btn btn-aegis" href="{% url 'intelligence:evaluation' %}">
+            <i class="bi bi-clipboard-data me-2"></i>Evaluation dashboard
+        </a>
+    </div>
+</div>
+
+<div class="row g-4">
+    <div class="col-lg-4">
+        <div class="aegis-card">
+            <h2 class="aegis-card-title mb-3"><i class="bi bi-plus-circle me-2 aegis-cyan"></i>Add dataset sample</h2>
+            <form method="post" novalidate>
+                {% csrf_token %}
+                <div class="row g-3">
+                    {% include "partials/_field.html" with field=form.input_type %}
+                    {% include "partials/_field.html" with field=form.label %}
+                    {% include "partials/_field.html" with field=form.scam_category %}
+                    {% include "partials/_field.html" with field=form.safe_text %}
+                    {% include "partials/_field.html" with field=form.indicators_input %}
+                    {% include "partials/_field.html" with field=form.data_source %}
+                    {% include "partials/_field.html" with field=form.notes %}
+                </div>
+                <button class="btn btn-aegis w-100 mt-3" type="submit">Save sample (pending)</button>
+            </form>
+        </div>
+    </div>
+
+    <div class="col-lg-8">
+        <div class="aegis-card mb-3">
+            <form method="get" class="row g-2 align-items-end">
+                <div class="col-sm-4">
+                    <label class="form-label" for="ds-type">Type</label>
+                    <select class="form-select" id="ds-type" name="type">
+                        <option value="">All</option>
+                        {% for value, lbl in scan_types %}
+                            <option value="{{ value }}"{% if value == input_type %} selected{% endif %}>{{ lbl }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="col-sm-3">
+                    <label class="form-label" for="ds-label">Label</label>
+                    <select class="form-select" id="ds-label" name="label">
+                        <option value="">All</option>
+                        {% for value, lbl in labels %}
+                            <option value="{{ value }}"{% if value == label_filter %} selected{% endif %}>{{ lbl }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="col-sm-3">
+                    <label class="form-label" for="ds-status">Status</label>
+                    <select class="form-select" id="ds-status" name="status">
+                        <option value="">All</option>
+                        {% for value, lbl in statuses %}
+                            <option value="{{ value }}"{% if value == status_filter %} selected{% endif %}>{{ lbl }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="col-sm-2">
+                    <button class="btn btn-aegis w-100" type="submit">Filter</button>
+                </div>
+            </form>
+        </div>
+
+        {% if page_obj.object_list %}
+            <div class="aegis-table-wrap">
+                <table class="table align-middle mb-0">
+                    <thead>
+                        <tr>
+                            <th>Type</th>
+                            <th>Label</th>
+                            <th>Sample (safe text)</th>
+                            <th>Status</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for sample in page_obj %}
+                            <tr>
+                                <td class="aegis-mono text-small">{{ sample.input_type }}</td>
+                                <td><span class="aegis-chip">{{ sample.get_label_display }}</span></td>
+                                <td>
+                                    <div class="text-small">{{ sample.safe_text|truncatechars:100 }}</div>
+                                    {% if sample.scam_category %}<div class="aegis-muted text-small">{{ sample.scam_category }}</div>{% endif %}
+                                </td>
+                                <td>
+                                    <span class="badge {% if sample.verification_status == 'VERIFIED' %}bg-success{% elif sample.verification_status == 'REJECTED' %}bg-danger{% else %}bg-warning text-dark{% endif %}">
+                                        {{ sample.get_verification_status_display }}
+                                    </span>
+                                </td>
+                                <td>
+                                    <form method="post" action="{% url 'intelligence:dataset_verify' pk=sample.pk %}" class="d-flex gap-1">
+                                        {% csrf_token %}
+                                        {% if sample.verification_status != 'VERIFIED' %}
+                                            <button type="submit" name="decision" value="verify" class="btn btn-sm btn-aegis">Verify</button>
+                                        {% endif %}
+                                        {% if sample.verification_status != 'REJECTED' %}
+                                            <button type="submit" name="decision" value="reject" class="btn btn-sm btn-aegis-danger">Reject</button>
+                                        {% endif %}
+                                    </form>
+                                </td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        {% else %}
+            <div class="aegis-empty">
+                <i class="bi bi-collection"></i>
+                <p class="mb-2 aegis-muted">No dataset samples recorded yet.</p>
+                <p class="text-small aegis-muted mb-0">Use "Seed starter dataset" to populate curated evaluation examples.</p>
+            </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

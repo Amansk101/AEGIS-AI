@@ -1,0 +1,63 @@
+{% extends "app_base.html" %}
+{% load i18n %}
+
+{% block title %}{% trans "Voice Scam Intelligence" %} · AEGIS AI{% endblock %}
+{% block topbar_title %}{% trans "Voice Scam Intelligence" %}{% endblock %}
+{% block topbar_subtitle %}<span class="aegis-muted text-small">{% trans "Transcribe a recording locally and analyse the language" %}</span>{% endblock %}
+
+{% block app_content %}
+{% include "scanner/_scanner_header.html" with kind="voice" heading="Voice Scam Analyzer" subtitle="Transcribe call recordings locally and check for TRAI/police impersonation, urgency, and OTP coercion." %}
+<div class="row g-4">
+    <div class="col-lg-7">
+        <div class="aegis-card">
+            <h2 class="aegis-card-title mb-3">{% trans "Upload a recording" %}</h2>
+
+            {% if form.non_field_errors %}
+                <div class="alert aegis-alert aegis-alert-danger">{{ form.non_field_errors }}</div>
+            {% endif %}
+
+            <form method="post" enctype="multipart/form-data" data-busy="#aegisBusyOverlay" novalidate>
+                {% csrf_token %}
+                <div class="row g-3">
+                    <div class="col-12">
+                        <label class="form-label" for="{{ form.audio.id_for_label }}">
+                            {{ form.audio.label }}{% if form.audio.field.required %} <span class="aegis-cyan">*</span>{% endif %}
+                        </label>
+                        <div class="aegis-upload-drop">
+                            <i class="bi bi-soundwave fs-2 aegis-cyan d-block mb-2" aria-hidden="true"></i>
+                            <p class="text-small aegis-muted mb-2">{% trans "Drag and drop an audio recording here, or choose a file" %}</p>
+                            {{ form.audio }}
+                            <div id="upload-preview"></div>
+                            <div class="form-text mt-2" data-file-name></div>
+                        </div>
+                        <div class="form-text mt-2">
+                            {% trans "Supported formats: MP3, WAV, OGG, WEBM, M4A, FLAC. Stored privately." %}
+                        </div>
+                        {% for error in form.audio.errors %}<span class="aegis-field-error">{{ error }}</span>{% endfor %}
+                    </div>
+                    {% include "partials/_field.html" with field=form.label %}
+                </div>
+                <button class="btn btn-aegis mt-4" type="submit" data-busy-label="{% trans 'Transcribing & analysing…' %}">
+                    <i class="bi bi-soundwave me-2"></i>{% trans "Transcribe and analyse" %}
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <div class="col-lg-5">
+        <div class="aegis-callout">
+            <strong class="d-block mb-1"><i class="bi bi-info-circle me-1"></i>{% trans "What this analysis can and cannot do" %}</strong>
+            <span class="aegis-muted text-small">
+                {% trans "AEGIS AI does not perform speaker identification and makes no claim to detect voice cloning. It transcribes speech locally (when Whisper is installed) and analyses the transcript language — and lets you manually type or correct the transcript." %}
+            </span>
+        </div>
+
+        <div class="aegis-callout aegis-callout-danger mt-4">
+            <strong class="d-block mb-1"><i class="bi bi-shield-lock me-1"></i>{% trans "Never share secrets on a call" %}</strong>
+            <span class="aegis-muted text-small">
+                {% trans "Never read out an OTP, PIN, password, CVV or card number to anyone who calls you." %}
+            </span>
+        </div>
+    </div>
+</div>
+{% endblock %}

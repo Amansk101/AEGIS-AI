@@ -1,0 +1,67 @@
+{% extends "app_base.html" %}
+{% load assistant_tags %}
+
+{% block title %}{{ session.display_title }} · AI Assistant{% endblock %}
+{% block topbar_title %}{{ session.display_title }}{% endblock %}
+{% block topbar_subtitle %}<span class="aegis-muted text-small">Assistant conversation</span>{% endblock %}
+
+{% block app_content %}
+<div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+    <div>
+        {% if session.scan %}
+            <a class="aegis-chip" href="{% url 'scanner:result' reference_id=session.scan.reference_id %}">
+                <i class="bi bi-file-earmark-text"></i>Report {{ session.scan.reference_id }}
+            </a>
+        {% endif %}
+    </div>
+    <a class="btn btn-aegis-ghost" href="{% url 'ai_assistant:sessions' %}">
+        <i class="bi bi-arrow-left me-2"></i>All conversations
+    </a>
+</div>
+
+{% if not configured %}
+    <div class="aegis-callout aegis-callout-info mb-3">
+        <p class="text-small mb-0">
+            The AI assistant is not configured on this deployment, so new written explanations
+            cannot be generated right now. Your deterministic report remains complete. An
+            administrator can enable the assistant by setting a
+            <span class="aegis-mono">GEMINI_API_KEY</span>.
+        </p>
+    </div>
+{% endif %}
+
+<div class="aegis-card p-0">
+    <div class="aegis-chat">
+        <div class="aegis-chat-log">
+            {% for message in chat_messages %}
+                <div class="aegis-chat-msg {% if message.is_user %}is-user{% else %}is-assistant{% endif %}{% if message.is_error %} is-error{% endif %}">
+                    {{ message.content|assistant_markdown|safe }}
+                    {% if message.safety_note %}
+                        <div class="aegis-muted text-small mt-2">
+                            <i class="bi bi-shield-exclamation me-1"></i>{{ message.safety_note }}
+                        </div>
+                    {% endif %}
+                </div>
+            {% empty %}
+                <p class="aegis-muted text-small mb-0">No messages yet. Ask your first question below.</p>
+            {% endfor %}
+            <div id="copilotTyping" class="aegis-typing align-self-start" hidden aria-live="polite">
+                <span></span><span></span><span></span>
+            </div>
+        </div>
+
+        <form class="aegis-chat-form" method="post" action="{% url 'ai_assistant:session' pk=session.pk %}" data-typing="#copilotTyping">
+            {% csrf_token %}
+            <div class="d-flex gap-2 align-items-end">
+                <textarea class="form-control" name="message" rows="3" required
+                          placeholder="Ask about the evidence in this report…"></textarea>
+                <button class="btn btn-aegis" type="submit"><i class="bi bi-send me-1"></i>Send</button>
+            </div>
+            <p class="aegis-muted text-small mt-2 mb-0">
+                The assistant explains the engine's evidence and does not determine the verdict.
+                Never include an OTP, PIN, password or CVV.
+            </p>
+        </form>
+    </div>
+</div>
+{% endblock %}

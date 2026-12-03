@@ -1,0 +1,165 @@
+{% extends "app_base.html" %}
+{% load humanize %}
+
+{% block title %}AI &amp; Detector Evaluation · AEGIS AI{% endblock %}
+{% block topbar_title %}AI &amp; Detector Evaluation{% endblock %}
+{% block topbar_subtitle %}<span class="aegis-muted text-small">Measured performance on verified dataset samples &amp; user feedback</span>{% endblock %}
+
+{% block app_content %}
+<div class="aegis-callout aegis-callout-info mb-4">
+    <strong class="d-block mb-1"><i class="bi bi-info-circle me-1"></i>Honest, repeatable benchmarking</strong>
+    <span class="aegis-muted text-small">
+        Metrics below are computed strictly against <strong>verified</strong> DatasetSample records using offline
+        deterministic rules (never unverified user reports or fabricated percentages).
+    </span>
+</div>
+
+<div class="row g-3 mb-4">
+    <div class="col-sm-6 col-lg-3">
+        <div class="aegis-stat">
+            <div class="aegis-stat-label">Verified Dataset</div>
+            <div class="aegis-stat-value">{{ verified_dataset_count|intcomma }}</div>
+            <div class="aegis-stat-foot">Samples available for eval</div>
+        </div>
+    </div>
+    <div class="col-sm-6 col-lg-3">
+        <div class="aegis-stat aegis-stat-accent is-low">
+            <div class="aegis-stat-label">Feedback: Correct</div>
+            <div class="aegis-stat-value">{{ feedback_summary.correct|intcomma }}</div>
+            <div class="aegis-stat-foot">User confirmations</div>
+        </div>
+    </div>
+    <div class="col-sm-6 col-lg-3">
+        <div class="aegis-stat aegis-stat-accent is-critical">
+            <div class="aegis-stat-label">Feedback: Incorrect</div>
+            <div class="aegis-stat-value">{{ feedback_summary.incorrect|intcomma }}</div>
+            <div class="aegis-stat-foot">Flagged for review</div>
+        </div>
+    </div>
+    <div class="col-sm-6 col-lg-3">
+        <div class="aegis-stat aegis-stat-accent is-medium">
+            <div class="aegis-stat-label">Feedback: Unsure</div>
+            <div class="aegis-stat-value">{{ feedback_summary.unsure|intcomma }}</div>
+            <div class="aegis-stat-foot">Uncertain reports</div>
+        </div>
+    </div>
+</div>
+
+<div class="aegis-card mb-4">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2">
+        <div>
+            <h2 class="aegis-card-title mb-1">Run deterministic evaluation</h2>
+            <p class="aegis-muted text-small mb-0">Measures Precision, Recall, F1, FPR and FNR across verified samples.</p>
+        </div>
+        <div class="d-flex gap-2">
+            <a class="btn btn-aegis-ghost" href="{% url 'intelligence:dataset_list' %}">Manage dataset</a>
+            <form method="post" action="{% url 'intelligence:evaluation_run' %}">
+                {% csrf_token %}
+                <button class="btn btn-aegis" type="submit">
+                    <i class="bi bi-play-circle me-2"></i>Run evaluation now
+                </button>
+            </form>
+        </div>
+    </div>
+</div>
+
+{% if latest_run %}
+<div class="aegis-card mb-4">
+    <h2 class="aegis-card-title mb-3">Latest run · {{ latest_run.created_at|date:"d M Y, H:i" }}</h2>
+    <div class="row g-3 mb-3">
+        <div class="col-6 col-md-2"><div class="aegis-stat"><div class="aegis-stat-label">Samples</div><div class="aegis-stat-value">{{ latest_run.total_samples }}</div></div></div>
+        <div class="col-6 col-md-2"><div class="aegis-stat"><div class="aegis-stat-label">Precision</div><div class="aegis-stat-value">{{ latest_run.precision|floatformat:2 }}</div></div></div>
+        <div class="col-6 col-md-2"><div class="aegis-stat"><div class="aegis-stat-label">Recall</div><div class="aegis-stat-value">{{ latest_run.recall|floatformat:2 }}</div></div></div>
+        <div class="col-6 col-md-2"><div class="aegis-stat"><div class="aegis-stat-label">F1 Score</div><div class="aegis-stat-value">{{ latest_run.f1_score|floatformat:2 }}</div></div></div>
+        <div class="col-6 col-md-2"><div class="aegis-stat"><div class="aegis-stat-label">FPR</div><div class="aegis-stat-value">{{ latest_run.false_positive_rate|floatformat:2 }}</div></div></div>
+        <div class="col-6 col-md-2"><div class="aegis-stat"><div class="aegis-stat-label">FNR</div><div class="aegis-stat-value">{{ latest_run.false_negative_rate|floatformat:2 }}</div></div></div>
+    </div>
+
+    {% if latest_run.per_scanner_metrics %}
+        <h3 class="h6 mb-2">Per-scanner metrics</h3>
+        <div class="aegis-table-wrap">
+            <table class="table align-middle mb-0">
+                <thead>
+                    <tr>
+                        <th>Scanner</th>
+                        <th>Samples</th>
+                        <th>Precision</th>
+                        <th>Recall</th>
+                        <th>F1</th>
+                        <th>FPR</th>
+                        <th>FNR</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for scanner, m in latest_run.per_scanner_metrics.items %}
+                        <tr>
+                            <td class="aegis-mono">{{ scanner }}</td>
+                            <td>{{ m.total }}</td>
+                            <td>{{ m.precision|floatformat:2 }}</td>
+                            <td>{{ m.recall|floatformat:2 }}</td>
+                            <td>{{ m.f1|floatformat:2 }}</td>
+                            <td>{{ m.fpr|floatformat:2 }}</td>
+                            <td>{{ m.fnr|floatformat:2 }}</td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    {% endif %}
+    <p class="aegis-muted text-small mt-3 mb-0">{{ latest_run.notes }}</p>
+</div>
+{% endif %}
+
+<div class="row g-4">
+    <div class="col-lg-6">
+        <div class="aegis-card">
+            <h2 class="aegis-card-title mb-3">Evaluation history</h2>
+            {% if runs %}
+                <div class="aegis-table-wrap">
+                    <table class="table align-middle mb-0">
+                        <thead><tr><th>Date</th><th>Samples</th><th>Precision</th><th>Recall</th><th>F1</th></tr></thead>
+                        <tbody>
+                            {% for r in runs %}
+                                <tr>
+                                    <td class="text-small">{{ r.created_at|date:"d M Y, H:i" }}</td>
+                                    <td>{{ r.total_samples }}</td>
+                                    <td>{{ r.precision|floatformat:2 }}</td>
+                                    <td>{{ r.recall|floatformat:2 }}</td>
+                                    <td class="aegis-mono">{{ r.f1_score|floatformat:2 }}</td>
+                                </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            {% else %}
+                <p class="aegis-muted mb-0">No evaluation runs yet. Click "Run evaluation now" above.</p>
+            {% endif %}
+        </div>
+    </div>
+
+    <div class="col-lg-6">
+        <div class="aegis-card">
+            <h2 class="aegis-card-title mb-3">Recent user feedback</h2>
+            {% if recent_feedback %}
+                <div class="aegis-table-wrap">
+                    <table class="table align-middle mb-0">
+                        <thead><tr><th>Scan</th><th>User</th><th>Verdict</th><th>Note</th></tr></thead>
+                        <tbody>
+                            {% for fb in recent_feedback %}
+                                <tr>
+                                    <td class="aegis-mono"><a href="{% url 'scanner:result' reference_id=fb.scan.reference_id %}">{{ fb.scan.reference_id }}</a></td>
+                                    <td class="text-small">{{ fb.user.get_username }}</td>
+                                    <td><span class="aegis-chip">{{ fb.get_verdict_display }}</span></td>
+                                    <td class="aegis-muted text-small">{{ fb.note|default:"—" }}</td>
+                                </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            {% else %}
+                <p class="aegis-muted mb-0">No user detection feedback recorded yet.</p>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}

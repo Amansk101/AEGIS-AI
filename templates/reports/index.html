@@ -1,0 +1,134 @@
+{% extends "app_base.html" %}
+{% load i18n %}
+
+{% block title %}{% trans "Reports Center" %} · AEGIS AI{% endblock %}
+{% block topbar_title %}{% trans "Reports Center" %}{% endblock %}
+{% block topbar_subtitle %}<span class="aegis-muted text-small">{% trans "Downloadable PDF, CSV, JSON, HTML & print-ready security reports" %}</span>{% endblock %}
+
+{% block app_content %}
+<div class="aegis-card mb-4">
+    <h2 class="aegis-card-title mb-3"><i class="bi bi-funnel me-2 aegis-cyan"></i>{% trans "Filter reports" %}</h2>
+    <form method="get" class="row g-3 align-items-end">
+        <div class="col-md-4">
+            <label class="form-label" for="rep-q">{% trans "Search" %}</label>
+            <input type="text" class="form-control" id="rep-q" name="q" value="{{ query }}"
+                   placeholder="{% trans 'Reference ID, label or preview…' %}">
+        </div>
+        <div class="col-sm-6 col-md-3">
+            <label class="form-label" for="rep-type">{% trans "Scan type" %}</label>
+            <select class="form-select" id="rep-type" name="type">
+                <option value="">{% trans "All types" %}</option>
+                {% for value, label in scan_types %}
+                    <option value="{{ value }}"{% if value == scan_type %} selected{% endif %}>{{ label }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="col-sm-6 col-md-3">
+            <label class="form-label" for="rep-risk">{% trans "Risk level" %}</label>
+            <select class="form-select" id="rep-risk" name="risk">
+                <option value="">{% trans "All levels" %}</option>
+                {% for value, label in risk_levels %}
+                    <option value="{{ value }}"{% if value == risk_level %} selected{% endif %}>{{ label }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="col-md-2 d-flex gap-2">
+            <button class="btn btn-aegis flex-grow-1" type="submit">{% trans "Apply" %}</button>
+            <a class="btn btn-aegis-ghost" href="{% url 'reports:index' %}" aria-label="{% trans 'Reset filters' %}">
+                <i class="bi bi-arrow-counterclockwise"></i>
+            </a>
+        </div>
+    </form>
+</div>
+
+{% if page_obj.object_list %}
+    <div class="aegis-table-wrap">
+        <table class="table align-middle mb-0">
+            <thead>
+                <tr>
+                    <th scope="col">{% trans "Reference" %}</th>
+                    <th scope="col">{% trans "Type" %}</th>
+                    <th scope="col">{% trans "Risk" %}</th>
+                    <th scope="col">{% trans "Score" %}</th>
+                    <th scope="col">{% trans "Date" %}</th>
+                    <th scope="col" class="text-end">{% trans "Exports & Actions" %}</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for scan in page_obj %}
+                    <tr>
+                        <td>
+                            <a class="aegis-mono fw-semibold" href="{% url 'reports:view' reference_id=scan.reference_id %}">
+                                {{ scan.reference_id }}
+                            </a>
+                            {% if scan.label %}<div class="aegis-muted text-small aegis-truncate" style="max-width:220px;">{{ scan.label }}</div>{% endif %}
+                        </td>
+                        <td>{{ scan.get_scan_type_display }}</td>
+                        <td>
+                            {% if scan.result %}
+                                <span class="aegis-risk-chip risk-{{ scan.result.risk_level|lower }}">{{ scan.result.get_risk_level_display }}</span>
+                            {% else %}
+                                <span class="aegis-muted text-small">—</span>
+                            {% endif %}
+                        </td>
+                        <td class="aegis-mono">{% if scan.result %}{{ scan.result.risk_score }}/100{% else %}—{% endif %}</td>
+                        <td class="aegis-muted text-small">{{ scan.created_at|date:"d M Y, H:i" }}</td>
+                        <td class="text-end">
+                            <div class="d-inline-flex flex-wrap justify-content-end gap-1">
+                                <a class="btn btn-sm btn-aegis-ghost" href="{% url 'reports:view' reference_id=scan.reference_id %}" title="HTML Preview">
+                                    <i class="bi bi-eye me-1"></i>Preview
+                                </a>
+                                <a class="btn btn-sm btn-aegis" href="{% url 'reports:pdf' reference_id=scan.reference_id %}" title="Download PDF">
+                                    <i class="bi bi-file-earmark-pdf me-1"></i>PDF
+                                </a>
+                                <a class="btn btn-sm btn-aegis-ghost" href="{% url 'reports:csv' reference_id=scan.reference_id %}" title="Download CSV">
+                                    CSV
+                                </a>
+                                <a class="btn btn-sm btn-aegis-ghost" href="{% url 'reports:json' reference_id=scan.reference_id %}" title="Download JSON">
+                                    JSON
+                                </a>
+                                <form method="post" action="{% url 'scanner:delete' reference_id=scan.reference_id %}" class="d-inline"
+                                      onsubmit="return confirm('Delete this report and scan?');">
+                                    {% csrf_token %}
+                                    <button type="submit" class="btn btn-sm btn-aegis-danger" aria-label="Delete {{ scan.reference_id }}">
+                                        <i class="bi bi-trash"></i>
+                                    </button>
+                                </form>
+                            </div>
+                        </td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+    {% if page_obj.has_other_pages %}
+        <nav class="mt-3" aria-label="Report pagination">
+            <ul class="pagination justify-content-center mb-0 flex-wrap">
+                {% if page_obj.has_previous %}
+                    <li class="page-item"><a class="page-link" href="?page={{ page_obj.previous_page_number }}{% if query %}&amp;q={{ query|urlencode }}{% endif %}{% if scan_type %}&amp;type={{ scan_type }}{% endif %}{% if risk_level %}&amp;risk={{ risk_level }}{% endif %}">Previous</a></li>
+                {% else %}
+                    <li class="page-item disabled"><span class="page-link">Previous</span></li>
+                {% endif %}
+                <li class="page-item disabled">
+                    <span class="page-link">Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}</span>
+                </li>
+                {% if page_obj.has_next %}
+                    <li class="page-item"><a class="page-link" href="?page={{ page_obj.next_page_number }}{% if query %}&amp;q={{ query|urlencode }}{% endif %}{% if scan_type %}&amp;type={{ scan_type }}{% endif %}{% if risk_level %}&amp;risk={{ risk_level }}{% endif %}">Next</a></li>
+                {% else %}
+                    <li class="page-item disabled"><span class="page-link">Next</span></li>
+                {% endif %}
+            </ul>
+        </nav>
+    {% endif %}
+{% else %}
+    <div class="aegis-empty">
+        <i class="bi bi-file-earmark-bar-graph" aria-hidden="true"></i>
+        <h2 class="aegis-card-title">{% trans "No reports match" %}</h2>
+        <p class="aegis-muted text-small">{% trans "Run a scan or clear your filters to view reports." %}</p>
+        <a class="btn btn-aegis" href="{% url 'scanner:centre' %}">
+            <i class="bi bi-shield-check me-2"></i>{% trans "Go to Scan Centre" %}
+        </a>
+    </div>
+{% endif %}
+{% endblock %}

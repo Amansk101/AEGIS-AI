@@ -1,0 +1,45 @@
+{% extends "app_base.html" %}
+
+{% block title %}Report a Threat · AEGIS AI{% endblock %}
+{% block topbar_title %}Report a Threat{% endblock %}
+{% block topbar_subtitle %}<span class="aegis-muted text-small">Send a suspicion to the AEGIS AI review team</span>{% endblock %}
+
+{% block app_content %}
+<div class="aegis-form-card">
+    {% if policy_note %}
+        <div class="aegis-callout aegis-callout-info mb-3">
+            <i class="bi bi-info-circle me-1"></i>{{ policy_note }}
+        </div>
+    {% endif %}
+
+    <div class="aegis-callout aegis-callout-danger mb-3">
+        <i class="bi bi-shield-exclamation me-1"></i>
+        Never include OTPs, PINs, passwords or card numbers. AEGIS AI will never ask you for these.
+    </div>
+
+    <div class="aegis-card">
+        <h2 class="aegis-card-title mb-3">Report details</h2>
+
+        {% if form.non_field_errors %}
+            <div class="alert aegis-alert aegis-alert-danger">{{ form.non_field_errors }}</div>
+        {% endif %}
+
+        <form method="post" novalidate>
+            {% csrf_token %}
+            <div class="row g-3">
+                {% include "partials/_field.html" with field=form.indicator_type %}
+                {% include "partials/_field.html" with field=form.value %}
+                {% include "partials/_field.html" with field=form.description %}
+            </div>
+            <div class="d-flex flex-wrap gap-2 mt-4">
+                <button class="btn btn-aegis" type="submit">
+                    <i class="bi bi-send me-2"></i>Submit for review
+                </button>
+                <a class="btn btn-aegis-ghost" href="{% url 'intelligence:my_reports' %}">
+                    <i class="bi bi-arrow-left me-2"></i>Back to my reports
+                </a>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}

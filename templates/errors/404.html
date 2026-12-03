@@ -1,0 +1,25 @@
+{% extends "public_base.html" %}
+{% block title %}Page not found · AEGIS AI{% endblock %}
+{% block robots %}noindex{% endblock %}
+
+{% block page_content %}
+<section class="aegis-section">
+    <div class="container aegis-max-46 text-center">
+        <div class="aegis-card">
+            <div class="aegis-risk-chip risk-needs_review mb-3">404</div>
+            <h1 class="h3">We could not find that page</h1>
+            <p class="aegis-muted">
+                The address may be mistyped, or the report may have been deleted by its owner.
+            </p>
+            <div class="d-flex flex-wrap justify-content-center gap-2 mt-3">
+                <a class="btn btn-aegis" href="{% url 'core:landing' %}">Back to home</a>
+                {% if user.is_authenticated %}
+                    <a class="btn btn-aegis-ghost" href="{% url 'scanner:history' %}">My scan history</a>
+                {% else %}
+                    <a class="btn btn-aegis-ghost" href="{% url 'accounts:login' %}">Sign in</a>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</section>
+{% endblock %}

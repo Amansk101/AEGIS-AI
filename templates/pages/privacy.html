@@ -1,0 +1,111 @@
+{% extends "public_base.html" %}
+
+{% block title %}Privacy Policy · AEGIS AI{% endblock %}
+{% block robots %}noindex, follow{% endblock %}
+
+{% block page_content %}
+<section class="aegis-section">
+    <div class="container aegis-max-46">
+        <h1>Privacy Policy</h1>
+        <p class="aegis-muted">Last updated: {{ legal_updated }}</p>
+
+        <h2 class="mt-4">1. Scope</h2>
+        <p class="aegis-muted">
+            This policy explains what AEGIS AI collects when you use the platform, why it is collected, how
+            long it is kept and what control you have over it.
+        </p>
+
+        <h2 class="mt-4">2. Data we collect</h2>
+        <ul class="aegis-muted">
+            <li><strong>Account data:</strong> username, optional e-mail address, display name, organisation
+                (optional), preferred assistant language.</li>
+            <li><strong>Authentication data:</strong> a securely hashed password. Raw passwords are never
+                stored.</li>
+            <li><strong>Scan data:</strong> the scan type, a truncated and digit-masked preview of the analysed
+                content, evidence produced by the risk engine, and the resulting assessment.</li>
+            <li><strong>Uploaded artefacts:</strong> screenshots, QR images and audio recordings you choose to
+                submit.</li>
+            <li><strong>Conversation data:</strong> your messages to the AEGIS AI assistant and its replies.</li>
+            <li><strong>Technical data:</strong> IP address, user agent, request identifiers and security events
+                used for abuse prevention and audit logging.</li>
+            <li><strong>Support data:</strong> messages you send through the contact form.</li>
+        </ul>
+
+        <h2 class="mt-4">3. Data we refuse to collect</h2>
+        <p class="aegis-muted">
+            AEGIS AI never asks for and never stores OTPs, UPI PINs, ATM PINs, card PINs, CVV values, bank
+            passwords or net-banking credentials. Where such values appear inside submitted content, they are
+            masked before any preview is stored.
+        </p>
+
+        <h2 class="mt-4">4. Why we process it</h2>
+        <ul class="aegis-muted">
+            <li>To run a scan and produce your report.</li>
+            <li>To maintain your scan history and dashboards.</li>
+            <li>To secure accounts and detect abuse.</li>
+            <li>To maintain an auditable record of administrative and security-relevant actions.</li>
+            <li>To improve detection rules using aggregated, non-identifying statistics.</li>
+        </ul>
+
+        <h2 class="mt-4">5. Retention</h2>
+        <p class="aegis-muted">
+            Uploaded artefacts are retained for a limited period and are removed automatically once the
+            retention deadline passes. Scan results, notifications and conversations are retained while your
+            account exists. Deleting a scan removes its stored result, evidence and uploaded file. Deleting
+            your account removes your scans, uploads, conversations and notifications.
+        </p>
+
+        <h2 class="mt-4">6. Third parties</h2>
+        <p class="aegis-muted">
+            AEGIS AI only contacts an external provider when the deployment administrator has configured the
+            corresponding API key. Depending on configuration, limited data may be sent to:
+        </p>
+        <ul class="aegis-muted">
+            <li><strong>Google Gemini API</strong> — for assistant replies and optional explanation narratives.
+                Only the text required to answer a request is sent.</li>
+            <li><strong>Google Safe Browsing, VirusTotal or URLhaus</strong> — only when checking the reputation
+                of a submitted URL, and only the URL itself.</li>
+        </ul>
+        <p class="aegis-muted">
+            AEGIS AI never sells personal data and never shares your reports with other users. Threat
+            indicators derived from your submission are only promoted after a human administrator verifies
+            them, and only the indicator value is shared.
+        </p>
+
+        <h2 class="mt-4">7. Security</h2>
+        <p class="aegis-muted">
+            Uploaded artefacts are stored outside the public web root and are served only to their owner.
+            Access to reports is checked server-side on every request. Passwords are hashed with Django's
+            password hashers. Sessions use HTTP-only cookies and CSRF protection. Scanner, assistant and
+            contact endpoints are rate limited.
+        </p>
+
+        <h2 class="mt-4">8. Your rights</h2>
+        <ul class="aegis-muted">
+            <li>Access the data associated with your account from your dashboard.</li>
+            <li>Delete individual scans and their uploaded files.</li>
+            <li>Delete your account and associated data.</li>
+            <li>Export your reports as PDF.</li>
+            <li>Contact the team to exercise any further right available in your jurisdiction.</li>
+        </ul>
+
+        <h2 class="mt-4">9. Children</h2>
+        <p class="aegis-muted">
+            AEGIS AI is not directed at children and does not knowingly create accounts for them. Users under
+            the age required by local law should use the platform only with a parent or guardian.
+        </p>
+
+        <h2 class="mt-4">10. Changes</h2>
+        <p class="aegis-muted">
+            This policy may be updated as the platform evolves. The date at the top of this page always
+            reflects the current version.
+        </p>
+
+        <h2 class="mt-4">11. Contact</h2>
+        <p class="aegis-muted">
+            Use the <a href="{% url 'core:contact' %}">contact form</a> and select "Privacy request" so that
+            your enquiry is routed correctly.
+        </p>
+    </div>
+</section>
+{% endblock %}

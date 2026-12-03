@@ -1,0 +1,19 @@
+{% extends "public_base.html" %}
+{% block title %}Server error · AEGIS AI{% endblock %}
+{% block robots %}noindex{% endblock %}
+
+{% block page_content %}
+<section class="aegis-section">
+    <div class="container aegis-max-46 text-center">
+        <div class="aegis-card">
+            <div class="aegis-risk-chip risk-critical mb-3">500</div>
+            <h1 class="h3">Something went wrong on our side</h1>
+            <p class="aegis-muted">
+                The error has been logged with a request identifier. No sensitive content is written to our
+                logs. Please try again in a moment.
+            </p>
+            <a class="btn btn-aegis mt-3" href="{% url 'core:landing' %}">Back to home</a>
+        </div>
+    </div>
+</section>
+{% endblock %}

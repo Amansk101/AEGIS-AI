@@ -1,0 +1,19 @@
+{% extends "public_base.html" %}
+{% block title %}Too many requests · AEGIS AI{% endblock %}
+{% block robots %}noindex{% endblock %}
+
+{% block page_content %}
+<section class="aegis-section">
+    <div class="container aegis-max-46 text-center">
+        <div class="aegis-card">
+            <div class="aegis-risk-chip risk-medium mb-3">429</div>
+            <h1 class="h3">Too many requests</h1>
+            <p class="aegis-muted">
+                AEGIS AI limits how often scans, assistant messages and contact submissions can be sent, in
+                order to keep the platform available for everyone. Please wait a short while and try again.
+            </p>
+            <a class="btn btn-aegis mt-3" href="{% url 'dashboard:home' %}">Back to dashboard</a>
+        </div>
+    </div>
+</section>
+{% endblock %}

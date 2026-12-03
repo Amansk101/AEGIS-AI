@@ -1,0 +1,108 @@
+{% extends "public_base.html" %}
+
+{% block title %}Contact · AEGIS AI{% endblock %}
+{% block meta_description %}Contact the AEGIS AI team for support, security disclosures, partnership enquiries or privacy requests.{% endblock %}
+
+{% block page_content %}
+<section class="aegis-section">
+    <div class="container">
+        <div class="row g-5">
+            <div class="col-lg-5">
+                <span class="aegis-hero-eyebrow"><i class="bi bi-envelope"></i> Contact</span>
+                <h1 class="mt-3">Talk to the AEGIS AI team</h1>
+                <p class="aegis-muted">
+                    {{ support_hint|default:"Messages are stored securely in the AEGIS AI support inbox and answered by a human reviewer." }}
+                </p>
+
+                <div class="aegis-callout aegis-callout-danger mt-3">
+                    <strong class="d-block mb-1">Never send secrets</strong>
+                    <span class="aegis-muted text-small">
+                        Do not include OTPs, UPI PINs, passwords, card numbers or CVV in this form. AEGIS AI
+                        will never ask you for them.
+                    </span>
+                </div>
+
+                <div class="aegis-card mt-3">
+                    <h2 class="aegis-card-title">Response expectations</h2>
+                    <ul class="aegis-muted mb-0 ps-3 text-small">
+                        <li>General and technical enquiries: reviewed in the support inbox.</li>
+                        <li>Security disclosures: prioritised for administrator review.</li>
+                        <li>Privacy requests: handled under our privacy policy.</li>
+                    </ul>
+                </div>
+
+                <div class="aegis-card mt-3">
+                    <h2 class="aegis-card-title">Email delivery</h2>
+                    <p class="aegis-muted mb-0 text-small">
+                        {% if email_configured %}
+                            Outbound e-mail is configured on this deployment, so a copy is also sent to the team
+                            mailbox.
+                        {% else %}
+                            Outbound e-mail is not configured on this deployment. Your message is still recorded
+                            in the support inbox and is visible to administrators.
+                        {% endif %}
+                    </p>
+                </div>
+            </div>
+
+            <div class="col-lg-7">
+                <div class="aegis-card">
+                    {% if form.non_field_errors %}
+                        <div class="alert aegis-alert aegis-alert-danger">{{ form.non_field_errors }}</div>
+                    {% endif %}
+
+                    <form method="post" novalidate>
+                        {% csrf_token %}
+                        <div class="row g-3">
+                            <div class="col-md-6">
+                                <label class="form-label" for="{{ form.name.id_for_label }}">Your name</label>
+                                {{ form.name }}
+                                {% for error in form.name.errors %}<span class="aegis-field-error">{{ error }}</span>{% endfor %}
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label" for="{{ form.email.id_for_label }}">E-mail</label>
+                                {{ form.email }}
+                                {% for error in form.email.errors %}<span class="aegis-field-error">{{ error }}</span>{% endfor %}
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label" for="{{ form.category.id_for_label }}">{{ form.category.label }}</label>
+                                {{ form.category }}
+                                {% for error in form.category.errors %}<span class="aegis-field-error">{{ error }}</span>{% endfor %}
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label" for="{{ form.subject.id_for_label }}">Subject</label>
+                                {{ form.subject }}
+                                {% for error in form.subject.errors %}<span class="aegis-field-error">{{ error }}</span>{% endfor %}
+                            </div>
+                            <div class="col-12">
+                                <label class="form-label" for="{{ form.message.id_for_label }}">Message</label>
+                                {{ form.message }}
+                                <div class="form-text" id="id_message_help" data-counter="#{{ form.message.id_for_label }}"></div>
+                                {% for error in form.message.errors %}<span class="aegis-field-error">{{ error }}</span>{% endfor %}
+                            </div>
+                        </div>
+
+                        <button class="btn btn-aegis mt-4" type="submit">
+                            <i class="bi bi-send me-2"></i>Send message
+                        </button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    document.addEventListener("DOMContentLoaded", function () {
+        const message = document.getElementById("{{ form.message.id_for_label }}");
+        const target = document.querySelector("[data-counter='#{{ form.message.id_for_label }}']");
+        if (message && target) {
+            const update = function () { target.textContent = message.value.length + " characters"; };
+            message.addEventListener("input", update);
+            update();
+        }
+    });
+</script>
+{% endblock %}

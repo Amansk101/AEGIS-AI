@@ -1,0 +1,99 @@
+{% extends "public_base.html" %}
+
+{% block title %}Features · AEGIS AI{% endblock %}
+{% block meta_description %}Message intelligence, URL phishing detection, screenshot OCR, UPI shield, QR security, voice scam analysis and an explainable central risk engine.{% endblock %}
+
+{% block page_content %}
+<section class="aegis-section">
+    <div class="container">
+        <div class="aegis-section-head">
+            <span class="aegis-hero-eyebrow"><i class="bi bi-grid-1x2"></i> Features</span>
+            <h1 class="mt-3">Everything the platform analyses</h1>
+            <p>Nine integrated capabilities, one consistent reporting format.</p>
+        </div>
+
+        <div class="row g-4">
+            {% for feature in features %}
+                <div class="col-md-6 col-lg-4">
+                    <div class="aegis-card aegis-card-hover h-100">
+                        <span class="aegis-feature-icon {{ feature.tone }}"><i class="bi bi-{{ feature.icon }}"></i></span>
+                        <h2 class="aegis-card-title">{{ feature.title }}</h2>
+                        <p class="aegis-muted mb-0">{{ feature.body }}</p>
+                    </div>
+                </div>
+            {% endfor %}
+        </div>
+
+        <div class="row g-4 mt-5">
+            <div class="col-lg-6">
+                <div class="aegis-card h-100">
+                    <h2 class="aegis-card-title">Detection rules inside Message Intelligence</h2>
+                    <ul class="aegis-muted mb-0 ps-3">
+                        <li>Urgent payment demands and artificial deadlines</li>
+                        <li>OTP, PIN, password and card-secret requests</li>
+                        <li>OTP and secret words requested alongside a link</li>
+                        <li>Account suspension and service-blocking threats</li>
+                        <li>Suspicious URLs, shorteners and lookalike domains</li>
+                        <li>Bank, government and brand impersonation phrasing</li>
+                        <li>Reward, lottery and prize-release lures</li>
+                        <li>Investment pressure and guaranteed-return claims</li>
+                        <li>Job, recruitment-deposit and equipment-fee scams</li>
+                        <li>Remote-access and screen-sharing requests</li>
+                        <li>Social-engineering language and secrecy demands</li>
+                        <li>Delivery-fee and refund scams</li>
+                    </ul>
+                </div>
+            </div>
+            <div class="col-lg-6">
+                <div class="aegis-card h-100">
+                    <h2 class="aegis-card-title">Central risk engine behaviour</h2>
+                    <ul class="aegis-muted mb-0 ps-3">
+                        <li>One evidence schema across every scanner module</li>
+                        <li>Duplicate evidence is counted once, at its strongest weight</li>
+                        <li>A single common keyword never produces a HIGH verdict</li>
+                        <li>Score and confidence are computed by different formulas</li>
+                        <li>Score and band are reproducible for identical evidence</li>
+                        <li>Bands: LOW, MEDIUM, HIGH, CRITICAL and NEEDS_REVIEW</li>
+                        <li>Thresholds are configurable through environment variables</li>
+                        <li>External reputation data is shown as its own evidence source</li>
+                        <li>Insufficient or unusable input returns NEEDS_REVIEW, never a guess</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+
+        <div class="row g-4 mt-4">
+            <div class="col-lg-6">
+                <div class="aegis-card h-100">
+                    <h2 class="aegis-card-title">Scan types available</h2>
+                    <div class="d-flex flex-wrap gap-2 mt-2">
+                        {% for value, label in scan_types %}
+                            <span class="aegis-chip"><i class="bi bi-shield-check"></i>{{ label }}</span>
+                        {% endfor %}
+                    </div>
+                    <p class="aegis-muted text-small mt-3 mb-0">
+                        Every scan produces a reference ID such as <span class="aegis-mono">AEG-7F3A2C91</span>
+                        which you can quote when reporting the fraud to your bank or cybercrime portal.
+                    </p>
+                </div>
+            </div>
+            <div class="col-lg-6">
+                <div class="aegis-card h-100">
+                    <h2 class="aegis-card-title">Deliberately out of scope</h2>
+                    <ul class="aegis-muted mb-0 ps-3">
+                        <li>No bank or UPI-network integration, and no real account verification</li>
+                        <li>No automatic payment, freeze or reversal of any kind</li>
+                        <li>No automatic visiting of submitted URLs</li>
+                        <li>No speaker identification or voice-cloning claims</li>
+                        <li>No automatic marking of user reports as verified threats</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+
+        <div class="text-center mt-5">
+            <a class="btn btn-aegis btn-lg" href="{% url 'accounts:register' %}">Get Protected</a>
+        </div>
+    </div>
+</section>
+{% endblock %}

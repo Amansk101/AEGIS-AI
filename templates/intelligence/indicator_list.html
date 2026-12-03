@@ -1,0 +1,140 @@
+{% extends "app_base.html" %}
+{% load humanize %}
+
+{% block title %}Threat Indicators · AEGIS AI{% endblock %}
+{% block topbar_title %}Threat Indicators{% endblock %}
+{% block topbar_subtitle %}<span class="aegis-muted text-small">Curated, administrator-verified indicators</span>{% endblock %}
+
+{% block app_content %}
+<div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
+    <form method="get" action="{% url 'intelligence:indicator_list' %}" class="row g-2 align-items-end flex-grow-1">
+        <div class="col-sm-6 col-md-4">
+            <label class="form-label" for="filter-q">Search</label>
+            <input type="text" class="form-control" id="filter-q" name="q" value="{{ query }}"
+                   placeholder="Value or title">
+        </div>
+        <div class="col-sm-6 col-md-3">
+            <label class="form-label" for="filter-status">Status</label>
+            <select class="form-select" id="filter-status" name="status">
+                <option value="">All</option>
+                {% for value, label in statuses %}
+                    <option value="{{ value }}"{% if value == status %} selected{% endif %}>{{ label }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="col-sm-6 col-md-3">
+            <label class="form-label" for="filter-type">Type</label>
+            <select class="form-select" id="filter-type" name="type">
+                <option value="">All</option>
+                {% for value, label in types %}
+                    <option value="{{ value }}"{% if value == indicator_type %} selected{% endif %}>{{ label }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="col-sm-6 col-md-2">
+            <button class="btn btn-aegis w-100" type="submit">
+                <i class="bi bi-funnel me-1"></i>Filter
+            </button>
+        </div>
+    </form>
+
+    <a class="btn btn-sm btn-aegis align-self-end" href="{% url 'intelligence:indicator_create' %}">
+        <i class="bi bi-plus-lg me-1"></i>Add verified indicator
+    </a>
+</div>
+
+{% if page_obj.object_list %}
+    <div class="aegis-table-wrap">
+        <table class="table align-middle mb-0">
+            <thead>
+                <tr>
+                    <th>Type</th>
+                    <th>Value</th>
+                    <th>Title</th>
+                    <th style="width:130px;">Confidence</th>
+                    <th>Status</th>
+                    <th>Last seen</th>
+                    <th style="width:220px;">Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for indicator in page_obj %}
+                    <tr>
+                        <td>{{ indicator.get_indicator_type_display }}</td>
+                        <td>
+                            <span class="aegis-mono aegis-truncate" style="display:inline-block; max-width:240px;"
+                                  title="{{ indicator.value }}">{{ indicator.value|truncatechars:48 }}</span>
+                        </td>
+                        <td>{{ indicator.title|default:"—" }}</td>
+                        <td>
+                            <span class="aegis-mono">{{ indicator.confidence|floatformat:2 }}</span>
+                            <div class="aegis-meter mt-1">
+                                <div class="aegis-meter-bar" style="width: {% widthratio indicator.confidence 1 100 %}%"></div>
+                            </div>
+                        </td>
+                        <td>
+                            <span class="badge bg-{{ indicator.status_badge }}{% if indicator.status_badge == 'warning' %} text-dark{% endif %}">
+                                {{ indicator.get_verification_status_display }}
+                            </span>
+                        </td>
+                        <td class="aegis-muted text-small">{{ indicator.last_seen|naturaltime }}</td>
+                        <td>
+                            <form method="post" action="{% url 'intelligence:indicator_set_status' pk=indicator.pk %}"
+                                  class="d-flex flex-column gap-1">
+                                {% csrf_token %}
+                                <input type="hidden" name="next" value="{{ request.path }}">
+                                <input type="text" name="note" class="form-control form-control-sm"
+                                       placeholder="Review note (optional)" maxlength="300">
+                                <div class="d-flex flex-wrap gap-1">
+                                    <a href="{% url 'intelligence:indicator_edit' pk=indicator.pk %}"
+                                       class="btn btn-sm btn-aegis-ghost">Edit</a>
+                                    {% if indicator.verification_status != 'VERIFIED' %}
+                                        <button type="submit" name="decision" value="verify"
+                                                class="btn btn-sm btn-aegis">Verify</button>
+                                    {% endif %}
+                                    {% if indicator.verification_status != 'EXPIRED' %}
+                                        <button type="submit" name="decision" value="expire"
+                                                class="btn btn-sm btn-aegis-ghost">Expire</button>
+                                    {% endif %}
+                                    <button type="submit" name="decision" value="reject"
+                                            class="btn btn-sm btn-aegis-danger">Reject</button>
+                                </div>
+                            </form>
+                        </td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+    {% if page_obj.has_other_pages %}
+        <nav class="mt-3" aria-label="Indicator pages">
+            <ul class="pagination pagination-sm mb-0">
+                <li class="page-item {% if not page_obj.has_previous %}disabled{% endif %}">
+                    <a class="page-link"
+                       href="?q={{ query }}&status={{ status }}&type={{ indicator_type }}&page={% if page_obj.has_previous %}{{ page_obj.previous_page_number }}{% else %}1{% endif %}">
+                        Previous
+                    </a>
+                </li>
+                <li class="page-item disabled">
+                    <span class="page-link">Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}</span>
+                </li>
+                <li class="page-item {% if not page_obj.has_next %}disabled{% endif %}">
+                    <a class="page-link"
+                       href="?q={{ query }}&status={{ status }}&type={{ indicator_type }}&page={% if page_obj.has_next %}{{ page_obj.next_page_number }}{% else %}{{ page_obj.paginator.num_pages }}{% endif %}">
+                        Next
+                    </a>
+                </li>
+            </ul>
+        </nav>
+    {% endif %}
+{% else %}
+    <div class="aegis-empty">
+        <i class="bi bi-shield-slash" aria-hidden="true"></i>
+        <p class="mb-2">No indicators match your filters.</p>
+        <a class="btn btn-sm btn-aegis" href="{% url 'intelligence:indicator_create' %}">
+            <i class="bi bi-plus-lg me-1"></i>Add verified indicator
+        </a>
+    </div>
+{% endif %}
+{% endblock %}

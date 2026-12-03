@@ -1,0 +1,322 @@
+msgid ""
+msgstr ""
+"Project-Id-Version: AEGIS AI 1.0\n"
+"Language: hi\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+
+msgid "Home"
+msgstr "होम"
+
+msgid "Features"
+msgstr "विशेषताएँ"
+
+msgid "How It Works"
+msgstr "यह कैसे काम करता है"
+
+msgid "About"
+msgstr "परिचय"
+
+msgid "Security"
+msgstr "सुरक्षा"
+
+msgid "Scanners"
+msgstr "स्कैनर"
+
+msgid "Dashboard"
+msgstr "डैशबोर्ड"
+
+msgid "AI Assistant"
+msgstr "एआई सहायक"
+
+msgid "Threat Intelligence"
+msgstr "खतरा आसूचना"
+
+msgid "Reports"
+msgstr "रिपोर्ट"
+
+msgid "Profile"
+msgstr "प्रोफ़ाइल"
+
+msgid "Notifications"
+msgstr "सूचनाएँ"
+
+msgid "Login"
+msgstr "लॉगिन"
+
+msgid "Register"
+msgstr "रजिस्टर करें"
+
+msgid "Sign out"
+msgstr "लॉग आउट"
+
+msgid "Scan Centre"
+msgstr "स्कैन केंद्र"
+
+msgid "Scan History"
+msgstr "स्कैन इतिहास"
+
+msgid "Message Scanner"
+msgstr "संदेश स्कैनर"
+
+msgid "URL Scanner"
+msgstr "यूआरएल स्कैनर"
+
+msgid "Screenshot Scanner"
+msgstr "स्क्रीनशॉट स्कैनर"
+
+msgid "UPI Shield"
+msgstr "यूपीआई शील्ड"
+
+msgid "QR Security"
+msgstr "क्यूआर सुरक्षा"
+
+msgid "Voice Analyzer"
+msgstr "वॉइस विश्लेषक"
+
+msgid "AI Conversations"
+msgstr "एआई वार्तालाप"
+
+msgid "Report a Threat"
+msgstr "खतरा रिपोर्ट करें"
+
+msgid "My Threat Reports"
+msgstr "मेरी खतरा रिपोर्ट"
+
+msgid "Account Security"
+msgstr "खाता सुरक्षा"
+
+msgid "Administration"
+msgstr "प्रशासन"
+
+msgid "Overview"
+msgstr "सारांश"
+
+msgid "Support"
+msgstr "सहायता"
+
+msgid "Account"
+msgstr "खाता"
+
+msgid "Member"
+msgstr "सदस्य"
+
+msgid "Administrator"
+msgstr "प्रशासक"
+
+msgid "Message Scan"
+msgstr "संदेश स्कैन"
+
+msgid "URL Scan"
+msgstr "यूआरएल स्कैन"
+
+msgid "Screenshot Scan"
+msgstr "स्क्रीनशॉट स्कैन"
+
+msgid "UPI Request Analysis"
+msgstr "यूपीआई अनुरोध विश्लेषण"
+
+msgid "QR Code Scan"
+msgstr "क्यूआर कोड स्कैन"
+
+msgid "Voice Scam Analysis"
+msgstr "वॉइस घोटाला विश्लेषण"
+
+msgid "Low"
+msgstr "कम"
+
+msgid "Medium"
+msgstr "मध्यम"
+
+msgid "High"
+msgstr "उच्च"
+
+msgid "Critical"
+msgstr "गंभीर"
+
+msgid "Needs Review"
+msgstr "समीक्षा आवश्यक"
+
+msgid "Your Digital World."
+msgstr "आपकी डिजिटल दुनिया।"
+
+msgid "Protected by Intelligence."
+msgstr "बुद्धिमत्ता से सुरक्षित।"
+
+msgid "Open Scan Centre"
+msgstr "स्कैन केंद्र खोलें"
+
+msgid "Start Protecting Yourself"
+msgstr "अपनी सुरक्षा शुरू करें"
+
+msgid "Explore Security Tools"
+msgstr "सुरक्षा उपकरण देखें"
+
+msgid "Total scans"
+msgstr "कुल स्कैन"
+
+msgid "Low risk"
+msgstr "कम जोखिम"
+
+msgid "Medium risk"
+msgstr "मध्यम जोखिम"
+
+msgid "High risk"
+msgstr "उच्च जोखिम"
+
+msgid "Critical risk"
+msgstr "गंभीर जोखिम"
+
+msgid "Needs review"
+msgstr "समीक्षा आवश्यक"
+
+msgid "Risk distribution"
+msgstr "जोखिम वितरण"
+
+msgid "Scan activity (last 14 days)"
+msgstr "स्कैन गतिविधि (पिछले 14 दिन)"
+
+msgid "Scanner usage"
+msgstr "स्कैनर उपयोग"
+
+msgid "Top threat categories"
+msgstr "प्रमुख खतरा श्रेणियाँ"
+
+msgid "Recent scans"
+msgstr "हाल के स्कैन"
+
+msgid "New scan"
+msgstr "नया स्कैन"
+
+msgid "Search & full history"
+msgstr "खोज व पूरा इतिहास"
+
+msgid "Reference"
+msgstr "संदर्भ"
+
+msgid "Type"
+msgstr "प्रकार"
+
+msgid "Risk"
+msgstr "जोखिम"
+
+msgid "Score"
+msgstr "स्कोर"
+
+msgid "Status"
+msgstr "स्थिति"
+
+msgid "Date"
+msgstr "दिनांक"
+
+msgid "Report"
+msgstr "रिपोर्ट"
+
+msgid "Open"
+msgstr "खोलें"
+
+msgid "Message Intelligence"
+msgstr "संदेश आसूचना"
+
+msgid "URL Phishing Intelligence"
+msgstr "यूआरएल फ़िशिंग आसूचना"
+
+msgid "Screenshot OCR Scanner"
+msgstr "स्क्रीनशॉट ओसीआर स्कैनर"
+
+msgid "QR Code Security"
+msgstr "क्यूआर कोड सुरक्षा"
+
+msgid "Voice Scam Intelligence"
+msgstr "वॉइस घोटाला आसूचना"
+
+msgid "Paste"
+msgstr "पेस्ट करें"
+
+msgid "Clear"
+msgstr "साफ़ करें"
+
+msgid "Analyse message"
+msgstr "संदेश का विश्लेषण करें"
+
+msgid "Analyse link"
+msgstr "लिंक का विश्लेषण करें"
+
+msgid "Analyse UPI request"
+msgstr "यूपीआई अनुरोध का विश्लेषण करें"
+
+msgid "Extract and analyse"
+msgstr "टेक्स्ट निकालें और विश्लेषण करें"
+
+msgid "Decode and analyse"
+msgstr "डिकोड करें और विश्लेषण करें"
+
+msgid "Transcribe and analyse"
+msgstr "ट्रांसक्राइब करें और विश्लेषण करें"
+
+msgid "Risk score"
+msgstr "जोखिम स्कोर"
+
+msgid "Evidence confidence"
+msgstr "साक्ष्य विश्वास"
+
+msgid "Indicators"
+msgstr "संकेतक"
+
+msgid "Evidence"
+msgstr "साक्ष्य"
+
+msgid "Recommended actions"
+msgstr "अनुशंसित कदम"
+
+msgid "Limitations"
+msgstr "सीमाएँ"
+
+msgid "Explanation"
+msgstr "व्याख्या"
+
+msgid "AI-assisted explanation"
+msgstr "एआई-सहायक व्याख्या"
+
+msgid "Generate AI explanation"
+msgstr "एआई व्याख्या उत्पन्न करें"
+
+msgid "Detection feedback"
+msgstr "पहचान प्रतिक्रिया"
+
+msgid "Submit feedback"
+msgstr "प्रतिक्रिया सबमिट करें"
+
+msgid "Open printable report"
+msgstr "प्रिंट करने योग्य रिपोर्ट खोलें"
+
+msgid "Print view"
+msgstr "प्रिंट दृश्य"
+
+msgid "Download PDF"
+msgstr "पीडीएफ डाउनलोड करें"
+
+msgid "Ask the AI assistant about this report"
+msgstr "इस रिपोर्ट के बारे में एआई सहायक से पूछें"
+
+msgid "Delete this scan"
+msgstr "यह स्कैन हटाएँ"
+
+msgid "Analysing evidence…"
+msgstr "साक्ष्य का विश्लेषण हो रहा है…"
+
+msgid "Treat this as an active fraud attempt. Do not act on it and report it."
+msgstr "इसे सक्रिय धोखाधड़ी का प्रयास मानें। इस पर कोई कार्रवाई न करें और इसकी रिपोर्ट करें।"
+
+msgid "Strong fraud indicators were found. Treat it as hostile until proven otherwise."
+msgstr "धोखाधड़ी के मजबूत संकेत मिले हैं। जब तक सत्यापित न हो, इसे असुरक्षित मानें।"
+
+msgid "Several warning signs are present. Verify independently before acting."
+msgstr "कई चेतावनी संकेत मौजूद हैं। किसी भी कार्रवाई से पहले स्वतंत्र रूप से सत्यापित करें।"
+
+msgid "No significant fraud indicators were found in the supplied evidence."
+msgstr "दिए गए साक्ष्य में कोई महत्वपूर्ण धोखाधड़ी संकेतक नहीं मिला।"
+
+msgid "The evidence was insufficient for a verdict. Treat the request with caution."
+msgstr "निर्णय के लिए साक्ष्य पर्याप्त नहीं थे। इस अनुरोध को सावधानी से लें।"

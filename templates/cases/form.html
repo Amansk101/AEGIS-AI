@@ -1,0 +1,29 @@
+{% extends "app_base.html" %}
+
+{% block title %}New Investigation Case · AEGIS AI{% endblock %}
+{% block topbar_title %}Open Cyber Investigation Case{% endblock %}
+{% block topbar_subtitle %}<span class="aegis-muted text-small">Group related fraud scans, track remediation status, and keep analyst notes in one case record.</span>{% endblock %}
+
+{% block app_content %}
+<div class="row justify-content-center">
+  <div class="col-lg-8">
+    <div class="aegis-card p-4">
+      <form method="post" novalidate>
+        {% csrf_token %}
+        {% for field in form %}
+          <div class="mb-3">
+            <label class="form-label fw-semibold" for="{{ field.id_for_label }}">{{ field.label }}</label>
+            {{ field }}
+            {% if field.help_text %}<div class="form-text">{{ field.help_text }}</div>{% endif %}
+            {% for err in field.errors %}<div class="aegis-field-error mt-1">{{ err }}</div>{% endfor %}
+          </div>
+        {% endfor %}
+        <div class="d-flex gap-2 justify-content-end mt-4">
+          <a class="btn btn-aegis-ghost" href="{% url 'cases:list' %}">Cancel</a>
+          <button class="btn btn-aegis" type="submit"><i class="bi bi-briefcase me-1"></i>Create Case</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,79 @@
+{% extends "app_base.html" %}
+{% load i18n %}
+
+{% block title %}{% trans "UPI Shield" %} · AEGIS AI{% endblock %}
+{% block topbar_title %}{% trans "UPI Shield" %}{% endblock %}
+{% block topbar_subtitle %}<span class="aegis-muted text-small">{% trans "UPI IDs, collect requests and payment pressure" %}</span>{% endblock %}
+
+{% block app_content %}
+{% include "scanner/_scanner_header.html" with kind="upi" heading="UPI Shield" subtitle="Check suspicious VPA handles, fake bank support VPAs, and collect-request PIN/OTP manipulation." %}
+<div class="row g-4">
+    <div class="col-lg-7">
+        <div class="aegis-card">
+            <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+                <h2 class="aegis-card-title mb-0">{% trans "Describe the UPI request" %}</h2>
+                <button type="button" class="btn btn-sm btn-aegis-ghost" data-clear="#id_upi_id">
+                    <i class="bi bi-eraser me-1"></i>{% trans "Clear UPI ID" %}
+                </button>
+            </div>
+
+            <div class="d-flex flex-wrap gap-2 mb-3">
+                <button type="button" class="aegis-chip"
+                        data-sample-target="#id_upi_id"
+                        data-sample-value="sbi-helpline@ybl"
+                        data-sample-secondary-target="#id_context"
+                        data-sample-secondary-value="Approve this collect request and enter your UPI PIN immediately to receive your cashback refund.">
+                    <i class="bi bi-exclamation-triangle text-warning"></i> {% trans "Example scam collect request" %}
+                </button>
+                <button type="button" class="aegis-chip"
+                        data-sample-target="#id_upi_id"
+                        data-sample-value="rahul.verma@okaxis"
+                        data-sample-secondary-target="#id_context"
+                        data-sample-secondary-value="Splitting dinner bill from Friday evening.">
+                    <i class="bi bi-check2-circle text-success"></i> {% trans "Example normal UPI" %}
+                </button>
+            </div>
+
+            {% if form.non_field_errors %}
+                <div class="alert aegis-alert aegis-alert-danger">{{ form.non_field_errors }}</div>
+            {% endif %}
+
+            <form method="post" data-busy="#aegisBusyOverlay" novalidate>
+                {% csrf_token %}
+                <div class="row g-3">
+                    {% include "partials/_field.html" with field=form.upi_id %}
+                    {% include "partials/_field.html" with field=form.context %}
+                    {% include "partials/_field.html" with field=form.label %}
+                </div>
+                <button class="btn btn-aegis mt-4" type="submit" data-busy-label="{% trans 'Analysing…' %}">
+                    <i class="bi bi-search me-2"></i>{% trans "Analyse UPI request" %}
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <div class="col-lg-5">
+        <div class="aegis-callout aegis-callout-danger">
+            <strong class="d-block mb-1"><i class="bi bi-exclamation-octagon me-1"></i>{% trans "A UPI PIN is only for sending money" %}</strong>
+            <span class="aegis-muted text-small">
+                {% trans "Your UPI PIN is only ever needed to send money — never to receive it. No bank, wallet or government office will ask for your PIN. AEGIS AI never asks for a UPI PIN." %}
+            </span>
+        </div>
+
+        <div class="aegis-card mt-4">
+            <h2 class="aegis-card-title"><i class="bi bi-lightbulb me-2 aegis-cyan"></i>{% trans "UPI safety tips" %}</h2>
+            {% if upi_tips %}
+                <ul class="aegis-muted mb-0 ps-3 text-small">
+                    {% for tip in upi_tips %}
+                        <li>{{ tip }}</li>
+                    {% endfor %}
+                </ul>
+            {% else %}
+                <p class="aegis-muted mb-0 text-small">
+                    {% trans "A UPI PIN is only needed to send money, never to receive it. Decline collect requests you did not initiate." %}
+                </p>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}

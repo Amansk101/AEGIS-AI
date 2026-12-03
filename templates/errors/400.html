@@ -1,0 +1,18 @@
+{% extends "public_base.html" %}
+{% block title %}Bad request · AEGIS AI{% endblock %}
+{% block robots %}noindex{% endblock %}
+
+{% block page_content %}
+<section class="aegis-section">
+    <div class="container aegis-max-46 text-center">
+        <div class="aegis-card">
+            <div class="aegis-risk-chip risk-medium mb-3">400</div>
+            <h1 class="h3">The request could not be processed</h1>
+            <p class="aegis-muted">
+                The data sent to AEGIS AI was incomplete or malformed. Reload the page and try again.
+            </p>
+            <a class="btn btn-aegis mt-3" href="{% url 'core:landing' %}">Back to home</a>
+        </div>
+    </div>
+</section>
+{% endblock %}

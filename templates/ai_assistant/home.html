@@ -1,0 +1,124 @@
+{% extends "app_base.html" %}
+
+{% block title %}AI Assistant · AEGIS AI{% endblock %}
+{% block topbar_title %}AI Assistant{% endblock %}
+{% block topbar_subtitle %}<span class="aegis-muted text-small">Ask the assistant to explain your evidence in plain language</span>{% endblock %}
+
+{% block app_content %}
+<div class="row g-4">
+    <div class="col-lg-7">
+        {% if scan %}
+            <div class="aegis-card mb-4">
+                <h2 class="aegis-card-title">Report in focus</h2>
+                <div class="aegis-signal-row">
+                    <span class="aegis-muted">Reference</span>
+                    <span class="aegis-mono">{{ scan.reference_id }}</span>
+                </div>
+                <div class="aegis-signal-row">
+                    <span class="aegis-muted">Scan type</span>
+                    <span>{{ scan.get_scan_type_display }}</span>
+                </div>
+                <a class="btn btn-aegis-ghost mt-3" href="{% url 'scanner:result' reference_id=scan.reference_id %}">
+                    <i class="bi bi-file-earmark-text me-2"></i>Open this report
+                </a>
+            </div>
+        {% endif %}
+
+        <div class="aegis-card">
+            <h2 class="aegis-card-title">Ask the assistant</h2>
+            <p class="aegis-muted text-small">Ask about the evidence, the risk score or the recommended next steps.</p>
+
+            <form method="post" action="{% url 'ai_assistant:home' %}" data-typing="#copilotHomeTyping">
+                {% csrf_token %}
+                {% if scan %}<input type="hidden" name="scan" value="{{ scan.reference_id }}">{% endif %}
+
+                <div class="mb-3">
+                    <label class="form-label" for="assistant-message">Your question</label>
+                    <textarea class="form-control" id="assistant-message" name="message" rows="4" required
+                              placeholder="e.g. Why was this rated the way it was?"></textarea>
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label" for="assistant-language">Reply language</label>
+                    <select class="form-select" id="assistant-language" name="language">
+                        {% for code, label in languages.items %}
+                            <option value="{{ code }}"{% if code == default_language %} selected{% endif %}>{{ label }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+
+                <div class="mb-3">
+                    <span class="aegis-muted text-small d-block mb-2">Suggested questions</span>
+                    <div class="d-flex flex-wrap gap-2" id="assistant-suggestions">
+                        {% for suggestion in suggestions %}
+                            <button type="button" class="aegis-chip" data-suggestion="{{ suggestion }}">{{ suggestion }}</button>
+                        {% endfor %}
+                    </div>
+                </div>
+
+                <div class="d-flex flex-wrap align-items-center gap-3">
+                    <button class="btn btn-aegis" type="submit"><i class="bi bi-send me-2"></i>Send question</button>
+                    <div id="copilotHomeTyping" class="aegis-typing" hidden aria-live="polite">
+                        <span></span><span></span><span></span>
+                        <span class="aegis-muted text-small ms-2" style="width:auto;height:auto;background:none;animation:none;">Analyzing evidence…</span>
+                    </div>
+                </div>
+            </form>
+
+            <p class="aegis-muted text-small mt-3 mb-0">
+                The assistant explains the engine's evidence and does not determine the verdict.
+            </p>
+        </div>
+    </div>
+
+    <div class="col-lg-5">
+        {% if not configured %}
+            <div class="aegis-callout aegis-callout-info mb-4">
+                <h2 class="aegis-card-title mb-2">Assistant not configured</h2>
+                <p class="text-small mb-2">
+                    The AI assistant is not configured on this deployment, so written explanations
+                    cannot be generated right now.
+                </p>
+                <p class="text-small mb-0">
+                    This does not affect your results: the deterministic risk engine still produces
+                    complete reports with indicators, evidence and recommended actions. An
+                    administrator can enable the assistant by setting a
+                    <span class="aegis-mono">GEMINI_API_KEY</span>.
+                </p>
+            </div>
+        {% endif %}
+
+        <div class="aegis-callout aegis-callout-danger mb-4">
+            <h2 class="aegis-card-title mb-2">Never share secrets</h2>
+            <p class="text-small mb-0">
+                Never include an OTP, UPI PIN, card PIN, password, CVV or full card number in a
+                question. AEGIS AI never needs them, and no legitimate organisation will ask for them.
+            </p>
+        </div>
+
+        <div class="aegis-card">
+            <h2 class="aegis-card-title">Your conversations</h2>
+            <p class="aegis-muted text-small">Review, archive or delete your previous conversations.</p>
+            <a class="btn btn-aegis-ghost w-100" href="{% url 'ai_assistant:sessions' %}">
+                <i class="bi bi-chat-dots me-2"></i>Your conversations
+            </a>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+(function () {
+    var textarea = document.getElementById('assistant-message');
+    var container = document.getElementById('assistant-suggestions');
+    if (!textarea || !container) { return; }
+    container.addEventListener('click', function (event) {
+        var button = event.target.closest('[data-suggestion]');
+        if (!button) { return; }
+        textarea.value = button.getAttribute('data-suggestion');
+        textarea.focus();
+    });
+})();
+</script>
+{% endblock %}

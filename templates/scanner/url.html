@@ -1,0 +1,81 @@
+{% extends "app_base.html" %}
+{% load i18n %}
+
+{% block title %}{% trans "URL Phishing Intelligence" %} · AEGIS AI{% endblock %}
+{% block topbar_title %}{% trans "URL Phishing Intelligence" %}{% endblock %}
+{% block topbar_subtitle %}<span class="aegis-muted text-small">{% trans "Analyse a link structurally without ever visiting it" %}</span>{% endblock %}
+
+{% block app_content %}
+{% include "scanner/_scanner_header.html" with kind="url" heading="URL Phishing Scanner" subtitle="Inspect scheme, lookalike domains, TLD risk, IP literals, and reputation feeds safely without visiting links." %}
+<div class="row g-4">
+    <div class="col-lg-7">
+        <div class="aegis-card">
+            <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+                <h2 class="aegis-card-title mb-0">{% trans "Paste the link" %}</h2>
+                <div class="d-flex gap-1">
+                    <button type="button" class="btn btn-sm btn-aegis-ghost" data-paste="#id_url">
+                        <i class="bi bi-clipboard me-1"></i>{% trans "Paste" %}
+                    </button>
+                    <button type="button" class="btn btn-sm btn-aegis-ghost" data-clear="#id_url">
+                        <i class="bi bi-eraser me-1"></i>{% trans "Clear" %}
+                    </button>
+                </div>
+            </div>
+
+            <div class="d-flex flex-wrap gap-2 mb-3">
+                <button type="button" class="aegis-chip"
+                        data-sample-target="#id_url"
+                        data-sample-value="http://sb1-kyc-update.tk/netbanking/verify.apk">
+                    <i class="bi bi-exclamation-triangle text-warning"></i> {% trans "Example suspicious URL" %}
+                </button>
+                <button type="button" class="aegis-chip"
+                        data-sample-target="#id_url"
+                        data-sample-value="https://onlinesbi.sbi/">
+                    <i class="bi bi-check2-circle text-success"></i> {% trans "Example official URL" %}
+                </button>
+            </div>
+
+            {% if form.non_field_errors %}
+                <div class="alert aegis-alert aegis-alert-danger">{{ form.non_field_errors }}</div>
+            {% endif %}
+
+            <form method="post" data-busy="#aegisBusyOverlay" novalidate>
+                {% csrf_token %}
+                <div class="row g-3">
+                    {% include "partials/_field.html" with field=form.url %}
+                    {% include "partials/_field.html" with field=form.label %}
+                </div>
+                <button class="btn btn-aegis mt-4" type="submit" data-busy-label="{% trans 'Analysing…' %}">
+                    <i class="bi bi-search me-2"></i>{% trans "Analyse link" %}
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <div class="col-lg-5">
+        <div class="aegis-callout aegis-callout-info">
+            <strong class="d-block mb-1"><i class="bi bi-eye-slash me-1"></i>{% trans "We do not open the link" %}</strong>
+            <span class="aegis-muted text-small">
+                {% trans "AEGIS AI analyses the link's syntax and structure only (plus optional reputation APIs). It never visits, fetches or loads the address, preventing SSRF and drive-by exposure." %}
+            </span>
+        </div>
+
+        <div class="aegis-card mt-4">
+            <h2 class="aegis-card-title"><i class="bi bi-diagram-3 me-2 aegis-cyan"></i>{% trans "What is checked" %}</h2>
+            <ul class="aegis-muted mb-0 ps-3 text-small">
+                <li>{% trans "Transport security — HTTPS vs unencrypted HTTP (HTTPS alone never proves safety)." %}</li>
+                <li>{% trans "Brand impersonation, typosquatting and punycode homograph domains." %}</li>
+                <li>{% trans "Raw IP hosts, URL shorteners, high-risk TLDs and excessive subdomains." %}</li>
+                <li>{% trans "Executable / APK file extensions and verified threat-intelligence matches." %}</li>
+            </ul>
+        </div>
+
+        <div class="aegis-callout aegis-callout-danger mt-4">
+            <strong class="d-block mb-1"><i class="bi bi-shield-lock me-1"></i>{% trans "Never paste secrets" %}</strong>
+            <span class="aegis-muted text-small">
+                {% trans "Do not include OTPs, PINs, passwords, CVVs or card numbers. AEGIS AI never asks for them." %}
+            </span>
+        </div>
+    </div>
+</div>
+{% endblock %}

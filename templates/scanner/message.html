@@ -1,0 +1,85 @@
+{% extends "app_base.html" %}
+{% load i18n %}
+
+{% block title %}{% trans "Message Intelligence" %} · AEGIS AI{% endblock %}
+{% block topbar_title %}{% trans "Message Intelligence" %}{% endblock %}
+{% block topbar_subtitle %}<span class="aegis-muted text-small">{% trans "SMS, WhatsApp, e-mail, bank alerts and chat messages" %}</span>{% endblock %}
+
+{% block app_content %}
+{% include "scanner/_scanner_header.html" with kind="message" heading="Message Intelligence" subtitle="Detect SMS, WhatsApp, email, KYC, digital arrest & OTP scams with deterministic heuristics." %}
+<div class="row g-4">
+    <div class="col-lg-7">
+        <div class="aegis-card">
+            <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+                <h2 class="aegis-card-title mb-0">{% trans "Paste the message" %}</h2>
+                <div class="d-flex flex-wrap gap-1">
+                    <button type="button" class="btn btn-sm btn-aegis-ghost" data-paste="#id_text" title="{% trans 'Paste from clipboard' %}">
+                        <i class="bi bi-clipboard me-1"></i>{% trans "Paste" %}
+                    </button>
+                    <button type="button" class="btn btn-sm btn-aegis-ghost" data-clear="#id_text" title="{% trans 'Clear text' %}">
+                        <i class="bi bi-eraser me-1"></i>{% trans "Clear" %}
+                    </button>
+                </div>
+            </div>
+
+            <div class="d-flex flex-wrap gap-2 mb-3">
+                <button type="button" class="aegis-chip"
+                        data-sample-target="#id_text"
+                        data-sample-value="Dear customer, your SBI KYC is pending and your account will be blocked within 24 hours. Share your verification code immediately or click http://sbi-kyc-verify.tk/update to complete verification.">
+                    <i class="bi bi-exclamation-triangle text-warning"></i> {% trans "Example suspicious message" %}
+                </button>
+                <button type="button" class="aegis-chip"
+                        data-sample-target="#id_text"
+                        data-sample-value="Hi team, reminder that our weekly engineering sync has moved to Thursday at 4:00 PM in Conference Room B. Please bring your sprint updates.">
+                    <i class="bi bi-check2-circle text-success"></i> {% trans "Example legitimate message" %}
+                </button>
+            </div>
+
+            {% if form.non_field_errors %}
+                <div class="alert aegis-alert aegis-alert-danger">{{ form.non_field_errors }}</div>
+            {% endif %}
+
+            <form method="post" data-busy="#aegisBusyOverlay" novalidate>
+                {% csrf_token %}
+                <div class="row g-3">
+                    {% include "partials/_field.html" with field=form.text %}
+                </div>
+                <div class="form-text mt-1" id="message-counter"></div>
+                <div class="row g-3 mt-1">
+                    {% include "partials/_field.html" with field=form.label %}
+                </div>
+
+                <button class="btn btn-aegis mt-4" type="submit" data-busy-label="{% trans 'Analysing…' %}">
+                    <i class="bi bi-search me-2"></i>{% trans "Analyse message" %}
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <div class="col-lg-5">
+        <div class="aegis-callout aegis-callout-danger">
+            <strong class="d-block mb-1"><i class="bi bi-shield-lock me-1"></i>{% trans "Never paste secrets" %}</strong>
+            <span class="aegis-muted text-small">
+                {% trans "Remove any OTP, PIN, password, CVV or card number before submitting. AEGIS AI will never ask you for them, and it rejects input that contains them." %}
+            </span>
+        </div>
+
+        <div class="aegis-card mt-4">
+            <h2 class="aegis-card-title"><i class="bi bi-list-check me-2 aegis-cyan"></i>{% trans "What to paste" %}</h2>
+            <ul class="aegis-muted mb-0 ps-3 text-small">
+                <li>{% trans "The full message text, including links and sender name." %}</li>
+                <li>{% trans "Bank alerts, delivery notices, digital-arrest threats, prize or job offers." %}</li>
+                <li>{% trans "Paste at least 20 characters so there is enough to analyse." %}</li>
+                <li>{% trans "Use the optional label to remember what the message was." %}</li>
+            </ul>
+        </div>
+
+        <div class="aegis-card mt-4">
+            <h2 class="aegis-card-title"><i class="bi bi-info-circle me-2 aegis-cyan"></i>{% trans "How it works" %}</h2>
+            <p class="aegis-muted mb-0 text-small">
+                {% trans "AEGIS AI scores correlated language patterns, embedded links and UPI IDs through the central deterministic risk engine. A single keyword is never enough on its own." %}
+            </p>
+        </div>
+    </div>
+</div>
+{% endblock %}

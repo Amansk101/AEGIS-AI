@@ -1,0 +1,111 @@
+{% extends "app_base.html" %}
+{% load humanize %}
+
+{% block title %}Case {{ case.reference_id }} · AEGIS AI{% endblock %}
+{% block topbar_title %}{{ case.reference_id }} — {{ case.title }}{% endblock %}
+{% block topbar_subtitle %}<span class="aegis-muted text-small">Owner: {{ case.owner.username }} · Opened {{ case.created_at|date:"Y-m-d H:i" }} · Updated {{ case.updated_at|naturaltime }}</span>{% endblock %}
+
+{% block app_content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+  <div class="d-flex flex-wrap gap-2 align-items-center">
+    <span class="aegis-risk-chip risk-{{ case.priority|lower }}">Priority: {{ case.get_priority_display }}</span>
+    <span class="aegis-chip">Status: {{ case.get_status_display }}</span>
+  </div>
+  <div class="d-flex flex-wrap gap-2">
+    <a class="btn btn-sm btn-aegis-ghost" href="{% url 'cases:export_json' case.reference_id %}"><i class="bi bi-filetype-json me-1"></i>Export JSON</a>
+    <a class="btn btn-sm btn-aegis-ghost" href="{% url 'cases:print' case.reference_id %}" target="_blank" rel="noopener"><i class="bi bi-printer me-1"></i>Print Case</a>
+    <a class="btn btn-sm btn-aegis-ghost" href="{% url 'cases:list' %}">All Cases</a>
+  </div>
+</div>
+
+<div class="row g-4">
+  <div class="col-lg-7">
+    <div class="aegis-card p-4 mb-4">
+      <h2 class="aegis-card-title mb-2">Incident Summary</h2>
+      <p class="mb-0 aegis-muted">{{ case.description|default:"No description recorded yet." }}</p>
+    </div>
+
+    <div class="aegis-card p-4 mb-4">
+      <div class="d-flex justify-content-between align-items-center mb-3">
+        <h2 class="aegis-card-title mb-0"><i class="bi bi-shield-check aegis-cyan me-1"></i>Linked Evidence Scans ({{ scans|length }})</h2>
+      </div>
+      {% if scans %}
+        <div class="aegis-table-wrap">
+          <table class="table align-middle mb-0">
+            <thead>
+              <tr>
+                <th>Reference</th>
+                <th>Channel</th>
+                <th>Risk</th>
+                <th>Score</th>
+                <th class="text-end">Action</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for s in scans %}
+                <tr>
+                  <td class="aegis-mono aegis-cyan">{{ s.reference_id }}</td>
+                  <td>{{ s.get_scan_type_display }}</td>
+                  <td>
+                    {% if s.result %}
+                      <span class="aegis-risk-chip risk-{{ s.result.risk_level|lower }}">{{ s.result.risk_level }}</span>
+                    {% else %}
+                      <span class="aegis-chip">{{ s.status }}</span>
+                    {% endif %}
+                  </td>
+                  <td class="aegis-mono">{% if s.result %}{{ s.result.risk_score }}/100{% else %}&mdash;{% endif %}</td>
+                  <td class="text-end"><a class="btn btn-sm btn-aegis-ghost" href="{% url 'scanner:result' s.reference_id %}">Inspect</a></td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      {% else %}
+        <p class="aegis-muted text-small mb-0">No scans attached to this case yet. Use the Update panel to link scans or open a case directly from any Scan Result page.</p>
+      {% endif %}
+    </div>
+
+    <div class="aegis-card p-4">
+      <h2 class="aegis-card-title mb-3"><i class="bi bi-journal-text aegis-cyan me-1"></i>Analyst Notes ({{ notes|length }})</h2>
+      {% if notes %}
+        <div class="d-flex flex-column gap-3 mb-4">
+          {% for n in notes %}
+            <div class="aegis-indicator">
+              <div class="d-flex justify-content-between small aegis-muted mb-1">
+                <span><strong class="text-white">{{ n.author.username|default:"System" }}</strong></span>
+                <span>{{ n.created_at|date:"Y-m-d H:i" }}</span>
+              </div>
+              <p class="mb-0 text-small">{{ n.content|linebreaksbr }}</p>
+            </div>
+          {% endfor %}
+        </div>
+      {% endif %}
+      <form method="post" action="{% url 'cases:add_note' case.reference_id %}">
+        {% csrf_token %}
+        <div class="mb-2">
+          <label class="form-label small fw-semibold" for="{{ note_form.content.id_for_label }}">Add Investigation Note</label>
+          {{ note_form.content }}
+        </div>
+        <button class="btn btn-sm btn-aegis" type="submit"><i class="bi bi-plus-circle me-1"></i>Record Note</button>
+      </form>
+    </div>
+  </div>
+
+  <div class="col-lg-5">
+    <div class="aegis-card p-4">
+      <h2 class="aegis-card-title mb-3"><i class="bi bi-sliders aegis-cyan me-1"></i>Update Case</h2>
+      <form method="post" action="{% url 'cases:update' case.reference_id %}">
+        {% csrf_token %}
+        {% for field in update_form %}
+          <div class="mb-3">
+            <label class="form-label small fw-semibold" for="{{ field.id_for_label }}">{{ field.label }}</label>
+            {{ field }}
+            {% for err in field.errors %}<div class="aegis-field-error mt-1">{{ err }}</div>{% endfor %}
+          </div>
+        {% endfor %}
+        <button class="btn btn-aegis w-100" type="submit">Save Case Changes</button>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}

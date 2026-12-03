@@ -1,0 +1,64 @@
+{% extends "app_base.html" %}
+{% load i18n %}
+
+{% block title %}{% trans "Screenshot OCR Scanner" %} · AEGIS AI{% endblock %}
+{% block topbar_title %}{% trans "Screenshot OCR Scanner" %}{% endblock %}
+{% block topbar_subtitle %}<span class="aegis-muted text-small">{% trans "Read the text from a screenshot and analyse it" %}</span>{% endblock %}
+
+{% block app_content %}
+{% include "scanner/_scanner_header.html" with kind="screenshot" heading="Screenshot OCR Scanner" subtitle="Extract embedded text from suspicious payment or chat screenshots and analyze fraud signals locally." %}
+<div class="row g-4">
+    <div class="col-lg-7">
+        <div class="aegis-card">
+            <h2 class="aegis-card-title mb-3">{% trans "Upload a screenshot" %}</h2>
+
+            {% if form.non_field_errors %}
+                <div class="alert aegis-alert aegis-alert-danger">{{ form.non_field_errors }}</div>
+            {% endif %}
+
+            <form method="post" enctype="multipart/form-data" data-busy="#aegisBusyOverlay" novalidate>
+                {% csrf_token %}
+                <div class="row g-3">
+                    <div class="col-12">
+                        <label class="form-label" for="{{ form.image.id_for_label }}">
+                            {{ form.image.label }}{% if form.image.field.required %} <span class="aegis-cyan">*</span>{% endif %}
+                        </label>
+                        <div class="aegis-upload-drop">
+                            <i class="bi bi-cloud-arrow-up fs-2 aegis-cyan d-block mb-2" aria-hidden="true"></i>
+                            <p class="text-small aegis-muted mb-2">{% trans "Drag and drop a screenshot here, or choose a file" %}</p>
+                            {{ form.image }}
+                            <div id="upload-preview"></div>
+                            <div class="form-text mt-2" data-file-name></div>
+                        </div>
+                        <div class="form-text mt-2">
+                            {% trans "Allowed types: PNG, JPEG, WEBP. Stored privately outside the public web root." %}
+                        </div>
+                        {% for error in form.image.errors %}<span class="aegis-field-error">{{ error }}</span>{% endfor %}
+                    </div>
+                    {% include "partials/_field.html" with field=form.label %}
+                </div>
+                <button class="btn btn-aegis mt-4" type="submit" data-busy-label="{% trans 'Extracting & analysing…' %}">
+                    <i class="bi bi-magic me-2"></i>{% trans "Extract and analyse" %}
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <div class="col-lg-5">
+        <div class="aegis-callout aegis-callout-danger">
+            <strong class="d-block mb-1"><i class="bi bi-shield-lock me-1"></i>{% trans "Never send secrets" %}</strong>
+            <span class="aegis-muted text-small">
+                {% trans "If the screenshot shows an OTP, PIN, password, CVV or full card number, do not upload it. AEGIS AI never asks for these details." %}
+            </span>
+        </div>
+
+        <div class="aegis-card mt-4">
+            <h2 class="aegis-card-title"><i class="bi bi-phone me-2 aegis-cyan"></i>{% trans "Good screenshots" %}</h2>
+            <ul class="aegis-muted mb-0 ps-3 text-small">
+                <li>{% trans "Crop to the message or payment screen so the text is legible." %}</li>
+                <li>{% trans "If OCR is unavailable or reads too little text, AEGIS AI returns NEEDS_REVIEW and lets you type or correct the text manually." %}</li>
+            </ul>
+        </div>
+    </div>
+</div>
+{% endblock %}

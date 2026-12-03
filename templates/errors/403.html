@@ -1,0 +1,22 @@
+{% extends "public_base.html" %}
+{% block title %}Request blocked · AEGIS AI{% endblock %}
+{% block robots %}noindex{% endblock %}
+
+{% block page_content %}
+<section class="aegis-section">
+    <div class="container aegis-max-46 text-center">
+        <div class="aegis-card">
+            <div class="aegis-risk-chip risk-high mb-3">403</div>
+            <h1 class="h3">You do not have access to this resource</h1>
+            <p class="aegis-muted">
+                This action requires a different permission level, or the resource belongs to another account.
+                AEGIS AI checks access on the server for every request.
+            </p>
+            <div class="d-flex flex-wrap justify-content-center gap-2 mt-3">
+                <a class="btn btn-aegis" href="{% url 'dashboard:home' %}">Back to dashboard</a>
+                <a class="btn btn-aegis-ghost" href="{% url 'core:contact' %}">Report a problem</a>
+            </div>
+        </div>
+    </div>
+</section>
+{% endblock %}

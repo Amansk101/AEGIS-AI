@@ -1,0 +1,43 @@
+{% extends "public_base.html" %}
+{% block title %}Sign in · AEGIS AI{% endblock %}
+
+{% block page_content %}
+<div class="aegis-auth-wrap">
+    <div class="aegis-auth-card">
+        <span class="aegis-hero-eyebrow"><i class="bi bi-shield-lock"></i> Secure sign-in</span>
+        <h1 class="h3 mt-3 mb-1">Welcome back</h1>
+        <p class="aegis-muted mb-4">Sign in to review your scans, reports and security posture.</p>
+
+        {% if form.non_field_errors %}
+            <div class="alert aegis-alert aegis-alert-danger">
+                {% for error in form.non_field_errors %}<div>{{ error }}</div>{% endfor %}
+            </div>
+        {% endif %}
+
+        <form method="post" novalidate>
+            {% csrf_token %}
+            <div class="row g-3">
+                {% include "partials/_field.html" with field=form.username %}
+                {% include "partials/_field.html" with field=form.password %}
+            </div>
+            <input type="hidden" name="next" value="{{ next }}">
+
+            <button class="btn btn-aegis w-100 mt-4" type="submit">
+                <i class="bi bi-box-arrow-in-right me-2"></i>Sign in
+            </button>
+        </form>
+
+        <div class="d-flex justify-content-between mt-3 text-small">
+            <a href="{% url 'accounts:password_reset' %}">Forgot your password?</a>
+            <a href="{% url 'accounts:register' %}">Create an account</a>
+        </div>
+
+        <div class="aegis-callout aegis-callout-info mt-4">
+            <span class="aegis-muted text-small">
+                AEGIS AI will never ask you for an OTP, UPI PIN or password — not by e-mail, message or
+                phone. Treat any such request as fraud.
+            </span>
+        </div>
+    </div>
+</div>
+{% endblock %}

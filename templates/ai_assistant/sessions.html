@@ -1,0 +1,70 @@
+{% extends "app_base.html" %}
+{% load humanize %}
+
+{% block title %}AI Conversations · AEGIS AI{% endblock %}
+{% block topbar_title %}AI Conversations{% endblock %}
+{% block topbar_subtitle %}<span class="aegis-muted text-small">Review and manage your assistant conversations</span>{% endblock %}
+
+{% block app_content %}
+<div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+    <p class="aegis-muted text-small mb-0">Every conversation is private to your account.</p>
+    <a class="btn btn-aegis" href="{% url 'ai_assistant:home' %}">
+        <i class="bi bi-plus-lg me-2"></i>New conversation
+    </a>
+</div>
+
+{% if sessions %}
+    <div class="aegis-table-wrap">
+        <table class="table align-middle mb-0">
+            <thead>
+                <tr>
+                    <th scope="col">Title</th>
+                    <th scope="col">Language</th>
+                    <th scope="col">Messages</th>
+                    <th scope="col">Last updated</th>
+                    <th scope="col" class="text-end">Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for session in sessions %}
+                    <tr>
+                        <td>
+                            <a href="{% url 'ai_assistant:session' pk=session.pk %}">{{ session.display_title }}</a>
+                            {% if session.is_archived %}<span class="aegis-chip ms-2">Archived</span>{% endif %}
+                        </td>
+                        <td class="aegis-muted">{{ session.language }}</td>
+                        <td>{{ session.message_count }}</td>
+                        <td class="aegis-muted">{{ session.updated_at|naturaltime }}</td>
+                        <td class="text-end">
+                            <div class="d-inline-flex gap-2">
+                                <form method="post" action="{% url 'ai_assistant:archive' pk=session.pk %}">
+                                    {% csrf_token %}
+                                    <button class="btn btn-sm btn-aegis-ghost" type="submit">
+                                        <i class="bi bi-archive me-1"></i>Archive
+                                    </button>
+                                </form>
+                                <form method="post" action="{% url 'ai_assistant:delete' pk=session.pk %}"
+                                      onsubmit="return confirm('Delete this conversation permanently?');">
+                                    {% csrf_token %}
+                                    <button class="btn btn-sm btn-aegis-danger" type="submit">
+                                        <i class="bi bi-trash me-1"></i>Delete
+                                    </button>
+                                </form>
+                            </div>
+                        </td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+{% else %}
+    <div class="aegis-empty">
+        <i class="bi bi-chat-dots" aria-hidden="true"></i>
+        <h2 class="aegis-card-title">No conversations yet</h2>
+        <p class="aegis-muted text-small">Start a conversation and the assistant will explain your report's evidence.</p>
+        <a class="btn btn-aegis" href="{% url 'ai_assistant:home' %}">
+            <i class="bi bi-plus-lg me-2"></i>New conversation
+        </a>
+    </div>
+{% endif %}
+{% endblock %}

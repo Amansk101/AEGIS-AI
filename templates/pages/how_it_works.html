@@ -1,0 +1,81 @@
+{% extends "public_base.html" %}
+
+{% block title %}How It Works · AEGIS AI{% endblock %}
+{% block meta_description %}How AEGIS AI turns a suspicious message, link, image, QR code or recording into an explained, documented risk assessment.{% endblock %}
+
+{% block page_content %}
+<section class="aegis-section">
+    <div class="container aegis-max-60">
+        <div class="aegis-section-head">
+            <span class="aegis-hero-eyebrow"><i class="bi bi-diagram-3"></i> How it works</span>
+            <h1 class="mt-3">Four steps, one documented outcome</h1>
+            <p>Nothing in the pipeline is hidden, and nothing is invented.</p>
+        </div>
+
+        <div class="vstack gap-4">
+            {% for step in steps %}
+                <div class="aegis-card">
+                    <div class="aegis-step">
+                        <span class="aegis-step-index">{{ step.index }}</span>
+                        <div>
+                            <h2 class="h5 mb-2">{{ step.title }}</h2>
+                            <p class="aegis-muted mb-0">{{ step.body }}</p>
+                        </div>
+                    </div>
+                </div>
+            {% endfor %}
+        </div>
+
+        <h2 class="mt-5">What a report contains</h2>
+        <div class="row g-3">
+            <div class="col-md-6">
+                <div class="aegis-card aegis-card-flat h-100">
+                    <ul class="aegis-muted mb-0 ps-3">
+                        <li>Report reference ID and scan type</li>
+                        <li>Date, time and engine version</li>
+                        <li>Risk score (0–100) and risk band</li>
+                        <li>Assessment confidence, shown separately from the score</li>
+                        <li>Detected indicators grouped by category</li>
+                        <li>Evidence table with per-item weights and source</li>
+                        <li>Deterministic explanation, plus optional AI narrative</li>
+                        <li>Recommended actions and a limitations list</li>
+                    </ul>
+                </div>
+            </div>
+            <div class="col-md-6">
+                <div class="aegis-card h-100">
+                    <h3 class="aegis-card-title">Example evidence schema</h3>
+                    <pre class="aegis-code">{
+  "risk_score": 78,
+  "risk_level": "HIGH",
+  "confidence": 0.91,
+  "indicators": [],
+  "evidence": [],
+  "explanation": "",
+  "recommendations": [],
+  "limitations": []
+}</pre>
+                    <p class="aegis-muted text-small mb-0">
+                        The same schema is returned by every scanner and stored with each report.
+                    </p>
+                </div>
+            </div>
+        </div>
+
+        <div class="aegis-callout aegis-callout-info mt-4">
+            <strong class="d-block mb-1">Why confidence is separate from the score</strong>
+            <span class="aegis-muted text-small">
+                The score measures how much risk the detected evidence represents. Confidence measures how
+                certain the platform is about that assessment, based on the strength of the signals, how
+                many independent categories fired, and how many observations support them. One critical
+                signal can produce a high score with moderate confidence; three weak signals can produce a
+                low score with low confidence.
+            </span>
+        </div>
+
+        <div class="text-center mt-5">
+            <a class="btn btn-aegis btn-lg" href="{% url 'accounts:register' %}">Start protecting yourself</a>
+        </div>
+    </div>
+</section>
+{% endblock %}

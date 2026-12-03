@@ -1,0 +1,37 @@
+{% extends "app_base.html" %}
+
+{% block title %}Delete account · AEGIS AI{% endblock %}
+{% block topbar_title %}Delete account{% endblock %}
+
+{% block app_content %}
+<div class="aegis-form-card">
+    <div class="aegis-card">
+        <div class="aegis-callout aegis-callout-danger mb-4">
+            <strong class="d-block mb-1">This action is permanent</strong>
+            <span class="aegis-muted text-small">
+                Deleting your account removes {{ scan_count }} scan record{{ scan_count|pluralize }} and
+                {{ upload_count }} uploaded file{{ upload_count|pluralize }} along with your reports,
+                conversations and notifications. This cannot be undone.
+            </span>
+        </div>
+
+        {% if form.non_field_errors %}
+            <div class="alert aegis-alert aegis-alert-danger">{{ form.non_field_errors }}</div>
+        {% endif %}
+
+        <form method="post" novalidate>
+            {% csrf_token %}
+            <div class="row g-3">
+                {% include "partials/_field.html" with field=form.confirm_username %}
+                {% include "partials/_field.html" with field=form.password %}
+            </div>
+            <div class="d-flex flex-wrap gap-2 mt-4">
+                <button class="btn btn-aegis-danger" type="submit">
+                    <i class="bi bi-trash3 me-2"></i>Permanently delete my account
+                </button>
+                <a class="btn btn-aegis-ghost" href="{% url 'accounts:security' %}">Cancel</a>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}

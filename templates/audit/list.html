@@ -1,0 +1,129 @@
+{% extends "app_base.html" %}
+
+{% block title %}Audit Logs · AEGIS AI{% endblock %}
+{% block topbar_title %}Audit Logs{% endblock %}
+{% block topbar_subtitle %}<span class="aegis-muted text-small">Security-relevant events recorded across the platform</span>{% endblock %}
+
+{% block app_content %}
+<div class="aegis-card mb-3">
+    <form method="get" action="{% url 'audit:list' %}" class="row g-2 align-items-end">
+        <div class="col-md-4">
+            <label class="form-label" for="audit-q">Search</label>
+            <input type="text" class="form-control" id="audit-q" name="q" value="{{ filters.query }}"
+                   placeholder="Actor, description, target or request id">
+        </div>
+        <div class="col-md-3">
+            <label class="form-label" for="audit-action">Action</label>
+            <select class="form-select" id="audit-action" name="action">
+                <option value="">All actions</option>
+                {% for value, label in actions %}
+                    <option value="{{ value }}"{% if filters.action == value %} selected{% endif %}>{{ label }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="col-md-3">
+            <label class="form-label" for="audit-severity">Severity</label>
+            <select class="form-select" id="audit-severity" name="severity">
+                <option value="">All severities</option>
+                {% for value, label in severities %}
+                    <option value="{{ value }}"{% if filters.severity == value %} selected{% endif %}>{{ label }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="col-md-2">
+            <label class="form-label" for="audit-window">Time window</label>
+            <select class="form-select" id="audit-window" name="window">
+                <option value=""{% if not filters.window %} selected{% endif %}>All time</option>
+                <option value="1"{% if filters.window == "1" %} selected{% endif %}>Last 24 hours</option>
+                <option value="7"{% if filters.window == "7" %} selected{% endif %}>Last 7 days</option>
+                <option value="30"{% if filters.window == "30" %} selected{% endif %}>Last 30 days</option>
+            </select>
+        </div>
+        <div class="col-12 d-flex justify-content-between flex-wrap gap-2">
+            <button class="btn btn-aegis" type="submit"><i class="bi bi-funnel me-2"></i>Apply filters</button>
+            <a class="btn btn-aegis-ghost" href="{% url 'audit:export' %}{% if request.GET.urlencode %}?{{ request.GET.urlencode }}{% endif %}">
+                <i class="bi bi-download me-2"></i>Export CSV
+            </a>
+        </div>
+    </form>
+</div>
+
+{% if page_obj.object_list %}
+    <div class="aegis-table-wrap">
+        <table class="table align-middle mb-0">
+            <thead>
+                <tr>
+                    <th scope="col">Timestamp</th>
+                    <th scope="col">Action</th>
+                    <th scope="col">Severity</th>
+                    <th scope="col">Actor</th>
+                    <th scope="col">Target</th>
+                    <th scope="col">Description</th>
+                    <th scope="col" class="text-end">Details</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for entry in page_obj %}
+                    <tr>
+                        <td class="aegis-mono text-small">{{ entry.created_at|date:"d M Y H:i:s" }}</td>
+                        <td>{{ entry.action_label }}</td>
+                        <td>
+                            {% if entry.severity == "CRITICAL" %}
+                                <span class="badge bg-danger">{{ entry.get_severity_display }}</span>
+                            {% elif entry.severity == "WARNING" %}
+                                <span class="badge bg-warning text-dark">{{ entry.get_severity_display }}</span>
+                            {% elif entry.severity == "NOTICE" %}
+                                <span class="badge bg-info text-dark">{{ entry.get_severity_display }}</span>
+                            {% else %}
+                                <span class="badge bg-secondary">{{ entry.get_severity_display }}</span>
+                            {% endif %}
+                        </td>
+                        <td>{{ entry.actor_label|default:"anonymous" }}</td>
+                        <td class="aegis-muted text-small">
+                            {{ entry.target_type }}{% if entry.target_id %} · <span class="aegis-mono">{{ entry.target_id }}</span>{% endif %}
+                        </td>
+                        <td class="aegis-muted text-small">{{ entry.description }}</td>
+                        <td class="text-end">
+                            <a class="btn btn-sm btn-aegis-ghost" href="{% url 'audit:detail' pk=entry.pk %}">Details</a>
+                        </td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+    {% if page_obj.has_other_pages %}
+        <nav class="mt-3" aria-label="Audit log pagination">
+            <ul class="pagination justify-content-center mb-0">
+                {% if page_obj.has_previous %}
+                    <li class="page-item">
+                        <a class="page-link" href="?{% if filters.query %}q={{ filters.query|urlencode }}&amp;{% endif %}{% if filters.action %}action={{ filters.action }}&amp;{% endif %}{% if filters.severity %}severity={{ filters.severity }}&amp;{% endif %}{% if filters.window %}window={{ filters.window }}&amp;{% endif %}page={{ page_obj.previous_page_number }}">Previous</a>
+                    </li>
+                {% else %}
+                    <li class="page-item disabled"><span class="page-link">Previous</span></li>
+                {% endif %}
+                <li class="page-item disabled">
+                    <span class="page-link">Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}</span>
+                </li>
+                {% if page_obj.has_next %}
+                    <li class="page-item">
+                        <a class="page-link" href="?{% if filters.query %}q={{ filters.query|urlencode }}&amp;{% endif %}{% if filters.action %}action={{ filters.action }}&amp;{% endif %}{% if filters.severity %}severity={{ filters.severity }}&amp;{% endif %}{% if filters.window %}window={{ filters.window }}&amp;{% endif %}page={{ page_obj.next_page_number }}">Next</a>
+                    </li>
+                {% else %}
+                    <li class="page-item disabled"><span class="page-link">Next</span></li>
+                {% endif %}
+            </ul>
+        </nav>
+    {% endif %}
+{% else %}
+    <div class="aegis-empty">
+        <i class="bi bi-journals" aria-hidden="true"></i>
+        <h2 class="aegis-card-title">No audit entries found</h2>
+        <p class="aegis-muted text-small">Try widening the time window or clearing the filters.</p>
+    </div>
+{% endif %}
+
+<p class="aegis-muted text-small mt-3 mb-0">
+    <i class="bi bi-shield-lock me-1"></i>The audit log stores metadata only and never stores message bodies or credentials.
+</p>
+{% endblock %}
