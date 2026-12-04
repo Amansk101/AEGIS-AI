@@ -21,8 +21,6 @@ USER_NAV = [
     {"label": "AI Assistant", "url_name": "ai_assistant:home", "icon": "robot", "group": "Support"},
     {"label": "AI Conversations", "url_name": "ai_assistant:sessions", "icon": "chat-dots", "group": "Support"},
     {"label": "Reports", "url_name": "reports:index", "icon": "file-earmark-text", "group": "Support"},
-    {"label": "Cyber Cases", "url_name": "cases:list", "icon": "briefcase", "group": "Support"},
-    {"label": "Threat Graph", "url_name": "intelligence:graph", "icon": "diagram-3", "group": "Support"},
     {"label": "Report a Threat", "url_name": "intelligence:submit_report", "icon": "flag", "group": "Support"},
     {"label": "My Threat Reports", "url_name": "intelligence:my_reports", "icon": "shield-exclamation", "group": "Support"},
     {"label": "Notifications", "url_name": "notifications:list", "icon": "bell", "group": "Account"},

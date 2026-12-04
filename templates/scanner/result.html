@@ -384,7 +384,7 @@
 {% endif %}
 
 <div class="aegis-card mt-4">
-    <h2 class="aegis-card-title"><i class="bi bi-box-arrow-up-right me-2 aegis-cyan"></i>{% trans "Report & Case Actions" %}</h2>
+    <h2 class="aegis-card-title"><i class="bi bi-box-arrow-up-right me-2 aegis-cyan"></i>{% trans "Report Actions" %}</h2>
     <div class="d-flex flex-wrap gap-2">
         <a class="btn btn-aegis-ghost" href="{% url 'reports:view' reference_id=scan.reference_id %}">
             <i class="bi bi-file-earmark-text me-2"></i>{% trans "Open HTML report" %}
@@ -409,15 +409,6 @@
     <div class="d-flex flex-wrap gap-2 mt-3">
         <a class="btn btn-aegis-gold" href="{% url 'ai_assistant:home' %}?scan={{ scan.reference_id }}">
             <i class="bi bi-robot me-2"></i>{% trans "Ask the AI assistant about this report" %}
-        </a>
-        <form method="post" action="{% url 'cases:from_scan' reference_id=scan.reference_id %}" class="d-inline">
-            {% csrf_token %}
-            <button class="btn btn-aegis-ai" type="submit">
-                <i class="bi bi-briefcase me-2"></i>{% trans "Create Investigation Case" %}
-            </button>
-        </form>
-        <a class="btn btn-aegis-ghost" href="{% url 'intelligence:graph' %}?q={{ scan.reference_id }}">
-            <i class="bi bi-diagram-3 me-2"></i>{% trans "View in Threat Graph" %}
         </a>
     </div>
 

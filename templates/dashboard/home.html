@@ -185,7 +185,6 @@
 <div class="aegis-card mt-4">
     <div class="d-flex justify-content-between align-items-center mb-3">
         <h2 class="aegis-card-title mb-0">{% trans "Recent activity timeline" %}</h2>
-        <a class="btn btn-sm btn-aegis-ghost" href="{% url 'cases:list' %}"><i class="bi bi-briefcase me-1"></i>{% trans "Cyber Cases" %}</a>
     </div>
     <div class="aegis-timeline">
         {% for scan in recent_scans|slice:":6" %}

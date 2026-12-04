@@ -27,6 +27,22 @@
         }
     });
 
+    /* ------------------------------------------- sidebar scroll persistence */
+    // The sidebar is re-rendered on every navigation, so without this it would
+    // jump back to the top each time a link is clicked. Remember the scroll
+    // offset in sessionStorage (per tab) and restore it on load.
+    const sidebarNav = doc.querySelector(".aegis-sidebar-nav");
+    if (sidebarNav) {
+        const SCROLL_KEY = "aegis:sidebar-scroll";
+        try {
+            const saved = window.sessionStorage.getItem(SCROLL_KEY);
+            if (saved !== null) sidebarNav.scrollTop = parseInt(saved, 10) || 0;
+            sidebarNav.addEventListener("scroll", function () {
+                window.sessionStorage.setItem(SCROLL_KEY, String(sidebarNav.scrollTop));
+            }, { passive: true });
+        } catch (e) { /* sessionStorage unavailable — ignore */ }
+    }
+
     /* --------------------------------------------------------- auto-dismiss */
     doc.querySelectorAll(".aegis-flash-stack .alert").forEach(function (alert, index) {
         window.setTimeout(function () {
