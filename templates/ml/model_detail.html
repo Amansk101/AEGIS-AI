@@ -1,0 +1,107 @@
+{% extends "app_base.html" %}
+
+{% block title %}{{ model.name }} {{ model.version }} · AEGIS AI{% endblock %}
+{% block topbar_title %}{{ model.name }} {{ model.version }}{% endblock %}
+{% block topbar_subtitle %}<span class="aegis-muted text-small">{{ model.get_modality_display }} · {{ model.model_type }}</span>{% endblock %}
+
+{% block app_content %}
+<div class="row g-3 mb-4">
+    <div class="col-sm-6 col-lg-3"><div class="aegis-stat"><div class="aegis-stat-label">Accuracy</div><div class="aegis-stat-value">{{ model.metrics.accuracy|default:"—" }}</div></div></div>
+    <div class="col-sm-6 col-lg-3"><div class="aegis-stat"><div class="aegis-stat-label">Precision</div><div class="aegis-stat-value">{{ model.metrics.precision|default:"—" }}</div></div></div>
+    <div class="col-sm-6 col-lg-3"><div class="aegis-stat"><div class="aegis-stat-label">Recall</div><div class="aegis-stat-value">{{ model.metrics.recall|default:"—" }}</div></div></div>
+    <div class="col-sm-6 col-lg-3"><div class="aegis-stat aegis-stat-accent is-low"><div class="aegis-stat-label">F1</div><div class="aegis-stat-value">{{ model.metrics.f1|default:"—" }}</div></div></div>
+</div>
+
+<div class="row g-4">
+    <div class="col-lg-7">
+        <div class="aegis-card mb-4">
+            <h2 class="aegis-card-title">Evaluation metrics</h2>
+            <p class="aegis-muted text-small">All values measured on a held-out test split ({{ model.test_rows }} rows).</p>
+            <dl class="row mb-0 text-small">
+                <dt class="col-6 aegis-muted">ROC-AUC</dt><dd class="col-6">{{ model.metrics.roc_auc|default:"not computed (single class in test)" }}</dd>
+                <dt class="col-6 aegis-muted">PR-AUC</dt><dd class="col-6">{{ model.metrics.pr_auc|default:"—" }}</dd>
+                <dt class="col-6 aegis-muted">False-positive rate</dt><dd class="col-6">{{ model.metrics.false_positive_rate|default:"—" }}</dd>
+                <dt class="col-6 aegis-muted">False-negative rate</dt><dd class="col-6">{{ model.metrics.false_negative_rate|default:"—" }}</dd>
+                <dt class="col-6 aegis-muted">Training-set accuracy</dt><dd class="col-6">{{ model.metrics.train_accuracy|default:"—" }}</dd>
+                <dt class="col-6 aegis-muted">Train / test rows</dt><dd class="col-6">{{ model.training_rows }} / {{ model.test_rows }}</dd>
+            </dl>
+            <hr>
+            <h3 class="h6">Confusion matrix</h3>
+            <table class="table table-sm aegis-table text-center" style="max-width:320px;">
+                <thead><tr><th></th><th>Pred benign</th><th>Pred threat</th></tr></thead>
+                <tbody>
+                    <tr><th class="aegis-muted">Actual benign</th><td>{{ model.metrics.confusion_matrix.tn|default:"—" }}</td><td>{{ model.metrics.confusion_matrix.fp|default:"—" }}</td></tr>
+                    <tr><th class="aegis-muted">Actual threat</th><td>{{ model.metrics.confusion_matrix.fn|default:"—" }}</td><td>{{ model.metrics.confusion_matrix.tp|default:"—" }}</td></tr>
+                </tbody>
+            </table>
+        </div>
+
+        {% if model.metrics.top_features %}
+        <div class="aegis-card">
+            <h2 class="aegis-card-title">Most influential features</h2>
+            <table class="table aegis-table table-sm mb-0 text-small">
+                <thead><tr><th>Feature</th><th>Importance</th></tr></thead>
+                <tbody>
+                    {% for row in model.metrics.top_features %}
+                        <tr><td class="aegis-mono">{{ row.feature }}</td><td>{{ row.importance }}</td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% endif %}
+    </div>
+
+    <div class="col-lg-5">
+        <div class="aegis-card mb-4">
+            <h2 class="aegis-card-title">Deployment</h2>
+            <p>
+                Status: <span class="badge bg-{{ model.status_badge }}-subtle text-{{ model.status_badge }}-emphasis">{{ model.get_status_display }}</span>
+            </p>
+            <p class="text-small">
+                Artifact integrity:
+                {% if artifact_ok %}<span class="text-success"><i class="bi bi-check-circle"></i> verified</span>
+                {% else %}<span class="text-danger"><i class="bi bi-x-circle"></i> missing or tampered</span>{% endif %}
+            </p>
+            {% if blocks %}
+                <div class="aegis-callout aegis-callout-warning">
+                    <strong>Cannot be promoted:</strong>
+                    <ul class="mb-0 mt-1">{% for block in blocks %}<li>{{ block }}</li>{% endfor %}</ul>
+                </div>
+            {% elif model.status != "ACTIVE" %}
+                <div class="aegis-callout aegis-callout-info">Meets all promotion thresholds.</div>
+            {% endif %}
+
+            <div class="d-flex flex-wrap gap-2 mt-3">
+                {% if model.status != "ACTIVE" %}
+                    <form method="post" action="{% url 'ml:model_activate' model.pk %}">
+                        {% csrf_token %}
+                        <button class="btn btn-aegis-primary btn-sm" {% if blocks %}disabled{% endif %}><i class="bi bi-rocket-takeoff me-1"></i>Activate</button>
+                    </form>
+                {% else %}
+                    <form method="post" action="{% url 'ml:model_deactivate' model.pk %}">
+                        {% csrf_token %}
+                        <button class="btn btn-aegis-ghost btn-sm"><i class="bi bi-pause-circle me-1"></i>Deactivate</button>
+                    </form>
+                {% endif %}
+                <form method="post" action="{% url 'ml:model_rollback' model.pk %}">
+                    {% csrf_token %}
+                    <button class="btn btn-aegis-ghost btn-sm"><i class="bi bi-arrow-counterclockwise me-1"></i>Roll back {{ model.get_modality_display }}</button>
+                </form>
+            </div>
+        </div>
+
+        <div class="aegis-card">
+            <h2 class="aegis-card-title">Artifact &amp; provenance</h2>
+            <dl class="row mb-0 text-small">
+                <dt class="col-5 aegis-muted">Version</dt><dd class="col-7">{{ model.version }}</dd>
+                <dt class="col-5 aegis-muted">Dataset</dt><dd class="col-7">{% if model.dataset %}{{ model.dataset_version }}{% else %}—{% endif %}</dd>
+                <dt class="col-5 aegis-muted">Artifact path</dt><dd class="col-7 aegis-mono">{{ model.artifact_path|default:"—" }}</dd>
+                <dt class="col-5 aegis-muted">Size</dt><dd class="col-7">{{ model.artifact_size }} bytes</dd>
+                <dt class="col-5 aegis-muted">SHA-256</dt><dd class="col-7 aegis-mono" style="word-break:break-all;">{{ model.artifact_sha256|default:"—" }}</dd>
+                <dt class="col-5 aegis-muted">Trained by</dt><dd class="col-7">{{ model.created_by|default:"—" }}</dd>
+                <dt class="col-5 aegis-muted">Changelog</dt><dd class="col-7">{{ model.changelog|default:"—" }}</dd>
+            </dl>
+        </div>
+    </div>
+</div>
+{% endblock %}

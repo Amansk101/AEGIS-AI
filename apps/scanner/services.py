@@ -21,6 +21,7 @@ from django.db import transaction
 from django.utils import timezone
 
 from apps.audit.services import AuditAction, log_action
+from apps.ml.constants import Modality
 from apps.notifications.services import notify_scan_completed
 from apps.risk_engine.constants import RiskLevel, ScanType
 from apps.risk_engine.engine import RiskEngine
@@ -53,6 +54,31 @@ def hash_text(value: str) -> str:
     return hashlib.sha256((value or "").encode("utf-8", "ignore")).hexdigest()
 
 
+def _resolve_ml_route(candidates) -> tuple[str, list[str] | None]:
+    """Pick the machine-learning route for a scan.
+
+    ``candidates`` is an ordered list of ``(modality, samples)`` pairs. The first
+    candidate whose model is trained, active and passes its integrity check wins.
+    If none is ready the first candidate is returned anyway, so the report still
+    explains why no ML evidence was produced — the scan always falls back to the
+    deterministic rules rather than inventing an AI confidence (spec §17).
+    """
+    pairs = [(modality, samples) for modality, samples in candidates if modality and samples]
+    if not pairs:
+        return "", None
+    try:
+        from apps.ml.inference import is_ready
+    except Exception:  # pragma: no cover - ML must never break a scan
+        return pairs[0]
+    for modality, samples in pairs:
+        try:
+            if is_ready(modality):
+                return modality, samples
+        except Exception:  # pragma: no cover
+            continue
+    return pairs[0]
+
+
 def _build_summary(assessment, scan_type: str) -> str:
     subject = str(dict(ScanType.choices).get(scan_type, "Content"))
     if assessment.risk_level == RiskLevel.NEEDS_REVIEW:
@@ -63,7 +89,13 @@ def _build_summary(assessment, scan_type: str) -> str:
     return f"{subject}: {assessment.risk_level} ({assessment.risk_score}/100) — {top}"[:300]
 
 
-def _finalise(scan: Scan, detection: DetectionResult) -> Scan:
+def _finalise(
+    scan: Scan,
+    detection: DetectionResult,
+    *,
+    ml_modality: str = "",
+    ml_samples: list[str] | None = None,
+) -> Scan:
     """Run the central engine, persist everything and notify the owner."""
     # Cross-check the artefacts against the database-backed threat intelligence
     # store. Only administrator-verified indicators ever contribute here.
@@ -75,6 +107,21 @@ def _finalise(scan: Scan, detection: DetectionResult) -> Scan:
         )
     except Exception:  # pragma: no cover - intelligence lookups must never break a scan
         logger.exception("Threat intelligence lookup failed for scan %s", scan.reference_id)
+
+    # Contribute machine-learning evidence when a trained model is deployed for
+    # the relevant modality. The ML prediction is one evidence item among many;
+    # it never decides the verdict on its own (the central engine does).
+    if ml_modality and ml_samples:
+        try:
+            from apps.ml.inference import analyse as ml_analyse
+
+            ml_evidence, ml_metadata, ml_limitations = ml_analyse(ml_modality, ml_samples)
+            detection.evidence.extend(ml_evidence)
+            detection.metadata.update(ml_metadata)
+            for limitation in ml_limitations:
+                detection.add_limitation(limitation)
+        except Exception:  # pragma: no cover - ML must never break a scan
+            logger.exception("Machine-learning evidence failed for scan %s", scan.reference_id)
 
     assessment = RiskEngine().assess(
         detection.evidence,
@@ -207,13 +254,13 @@ def run_message_scan(user, text: str, *, label: str = "") -> Scan:
     detection = detectors.message.analyse_message(text)
     if not label:
         scan.label = build_preview(text, 60)
-    return _finalise(scan, detection)
+    return _finalise(scan, detection, ml_modality=Modality.TEXT, ml_samples=[text])
 
 
 def run_url_scan(user, url: str, *, label: str = "") -> Scan:
     scan = _new_scan(user, ScanType.URL, label=label or url[:160], preview=url, source_value=url)
     detection = detectors.url.analyse_url(url, check_reputation=True)
-    return _finalise(scan, detection)
+    return _finalise(scan, detection, ml_modality=Modality.URL, ml_samples=[url])
 
 
 def run_upi_scan(user, *, upi_id: str = "", context: str = "", label: str = "") -> Scan:
@@ -226,7 +273,8 @@ def run_upi_scan(user, *, upi_id: str = "", context: str = "", label: str = "") 
         source_value=preview,
     )
     detection = detectors.upi.analyse_upi(upi_id, context_text=context)
-    return _finalise(scan, detection)
+    record = f"{upi_id} || {context}".strip(" |") if context else upi_id
+    return _finalise(scan, detection, ml_modality=Modality.UPI, ml_samples=[record])
 
 
 def run_screenshot_scan(
@@ -253,13 +301,21 @@ def run_screenshot_scan(
 
     if not extraction.analyzed:
         detection = extraction
+        analyzed_text = ""
     else:
-        text = corrected_text.strip() or extraction.metadata.get("extracted_text", "")
-        analysis = detectors.message.analyse_message(text)
+        analyzed_text = corrected_text.strip() or extraction.metadata.get("extracted_text", "")
+        analysis = detectors.message.analyse_message(analyzed_text)
         analysis.metadata.update(extraction.metadata)
         analysis.metadata["analyzed_text_source"] = "user_corrected" if corrected_text.strip() else "ocr"
         detection = analysis
-    return _finalise(scan, detection)
+    ml_modality, ml_samples = (
+        _resolve_ml_route(
+            [(Modality.IMAGE, [analyzed_text]), (Modality.TEXT, [analyzed_text])]
+        )
+        if analyzed_text
+        else ("", None)
+    )
+    return _finalise(scan, detection, ml_modality=ml_modality, ml_samples=ml_samples)
 
 
 def run_qr_scan(user, image: DjangoUploadedFile, *, label: str = "") -> Scan:
@@ -272,7 +328,21 @@ def run_qr_scan(user, image: DjangoUploadedFile, *, label: str = "") -> Scan:
     )
     _store_upload(user, scan, image, UploadedFile.Kind.IMAGE)
     detection = detectors.qr.analyse_qr(scan.files.first().file.path)
-    return _finalise(scan, detection)
+
+    # A QR payload is routed to the model that fits its content. The dedicated QR
+    # model (trained on decoded payloads) is preferred; if it is not deployed the
+    # scan degrades to the URL model for links or the text model for everything
+    # else (text / UPI / opaque payloads), and finally to plain rules.
+    urls_found = list(detection.metadata.get("urls_found") or [])
+    payload = str(detection.metadata.get("qr_payload") or "").strip()
+    ml_modality, ml_samples = _resolve_ml_route(
+        [
+            (Modality.QR, [payload]),
+            (Modality.URL, urls_found[:5]),
+            (Modality.TEXT, [payload]),
+        ]
+    )
+    return _finalise(scan, detection, ml_modality=ml_modality, ml_samples=ml_samples)
 
 
 def run_voice_scan(
@@ -298,9 +368,10 @@ def run_voice_scan(
 
     if not extraction.analyzed:
         detection = extraction
+        analyzed_text = ""
     else:
-        text = corrected_transcript.strip() or extraction.metadata.get("transcript", "")
-        analysis = detectors.message.analyse_message(text)
+        analyzed_text = corrected_transcript.strip() or extraction.metadata.get("transcript", "")
+        analysis = detectors.message.analyse_message(analyzed_text)
         analysis.metadata.update(extraction.metadata)
         analysis.metadata["analyzed_text_source"] = (
             "user_corrected" if corrected_transcript.strip() else "transcript"
@@ -311,7 +382,14 @@ def run_voice_scan(
                 "recognition."
             )
         detection = analysis
-    return _finalise(scan, detection)
+    ml_modality, ml_samples = (
+        _resolve_ml_route(
+            [(Modality.VOICE, [analyzed_text]), (Modality.TEXT, [analyzed_text])]
+        )
+        if analyzed_text
+        else ("", None)
+    )
+    return _finalise(scan, detection, ml_modality=ml_modality, ml_samples=ml_samples)
 
 
 def reanalyse_scan(user, scan: Scan, text: str) -> Scan:
@@ -324,7 +402,7 @@ def reanalyse_scan(user, scan: Scan, text: str) -> Scan:
     scan.input_preview = build_preview(text)
     scan.input_hash = hash_text(text)
     scan.save(update_fields=["input_preview", "input_hash"])
-    return _finalise(scan, detection)
+    return _finalise(scan, detection, ml_modality=Modality.TEXT, ml_samples=[text])
 
 
 def delete_scan(user, scan: Scan) -> None:

@@ -87,6 +87,7 @@ INSTALLED_APPS = [
     "apps.ai_assistant",
     "apps.audit",
     "apps.cases",
+    "apps.ml",
 ]
 
 MIDDLEWARE = [
@@ -305,6 +306,31 @@ CACHES = {
 
 # Data retention helpers (used by the `purge_expired_data` management command).
 AEGIS_UPLOAD_RETENTION_DAYS = env_int("AEGIS_UPLOAD_RETENTION_DAYS", 30)
+
+# ---------------------------------------------------------------------------
+# Machine-learning training subsystem (apps.ml)
+# ---------------------------------------------------------------------------
+# Trained model artifacts live OUTSIDE MEDIA_ROOT and are never committed to
+# git. On Render this must point at a persistent disk mount, otherwise models
+# are lost on redeploy (see AI_TRAINING_GUIDE.md).
+ML_ARTIFACT_DIR = Path(env("ML_ARTIFACT_DIR", str(BASE_DIR / "ml_artifacts")))
+
+# Upload limits for staff dataset files.
+ML_MAX_DATASET_BYTES = env_int("ML_MAX_DATASET_BYTES", 50 * 1024 * 1024)
+ML_MAX_DATASET_RECORDS = env_int("ML_MAX_DATASET_RECORDS", 200_000)
+ML_MAX_RECORD_LENGTH = env_int("ML_MAX_RECORD_LENGTH", 20_000)
+
+# A candidate model must reach these metrics on the held-out set before it can
+# be promoted to production (override per environment as needed).
+ML_ACTIVATION_THRESHOLDS = {
+    "min_precision": env_float("ML_MIN_PRECISION", 0.80),
+    "min_recall": env_float("ML_MIN_RECALL", 0.60),
+    "min_f1": env_float("ML_MIN_F1", 0.70),
+    "max_false_positive_rate": env_float("ML_MAX_FALSE_POSITIVE_RATE", 0.20),
+}
+
+# Probability at or above which an ML prediction is surfaced as evidence.
+ML_DECISION_THRESHOLD = env_float("ML_DECISION_THRESHOLD", 0.5)
 
 REST_FRAMEWORK = {
     "DEFAULT_AUTHENTICATION_CLASSES": [

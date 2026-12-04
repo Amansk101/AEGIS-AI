@@ -1,0 +1,125 @@
+{% extends "app_base.html" %}
+{% load humanize %}
+
+{% block title %}AI Training Center · AEGIS AI{% endblock %}
+{% block topbar_title %}AI Training Center{% endblock %}
+{% block topbar_subtitle %}<span class="aegis-muted text-small">Real model training, evaluation and deployment</span>{% endblock %}
+
+{% block app_content %}
+<div class="row g-3 mb-4">
+    <div class="col-sm-6 col-lg-3">
+        <div class="aegis-stat">
+            <div class="aegis-stat-label">Datasets</div>
+            <div class="aegis-stat-value">{{ dataset_count|intcomma }}</div>
+            <div class="aegis-muted text-small">{{ ready_datasets }} ready to train</div>
+        </div>
+    </div>
+    <div class="col-sm-6 col-lg-3">
+        <div class="aegis-stat">
+            <div class="aegis-stat-label">Training jobs</div>
+            <div class="aegis-stat-value">{{ job_counts.COMPLETED|default:0|intcomma }}</div>
+            <div class="aegis-muted text-small">{{ job_counts.RUNNING|default:0 }} running · {{ job_counts.FAILED|default:0 }} failed</div>
+        </div>
+    </div>
+    <div class="col-sm-6 col-lg-3">
+        <div class="aegis-stat">
+            <div class="aegis-stat-label">Registered models</div>
+            <div class="aegis-stat-value">{{ model_counts|length|intcomma }}</div>
+            <div class="aegis-muted text-small">{{ model_counts.ACTIVE|default:0 }} active</div>
+        </div>
+    </div>
+    <div class="col-sm-6 col-lg-3">
+        <div class="aegis-stat aegis-stat-accent is-low">
+            <div class="aegis-stat-label">Active in production</div>
+            <div class="aegis-stat-value">{{ active_models|length }}</div>
+            <div class="aegis-muted text-small">of {{ modality_status|length }} modalities</div>
+        </div>
+    </div>
+</div>
+
+<div class="aegis-card mb-4">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2">
+        <h2 class="aegis-card-title mb-0">Model deployment by modality</h2>
+        <div class="d-flex flex-wrap gap-2">
+            <a class="btn btn-aegis-ghost" href="{% url 'ml:dataset_list' %}"><i class="bi bi-database-add me-2"></i>Datasets</a>
+            <a class="btn btn-aegis-ghost" href="{% url 'ml:start_training' %}"><i class="bi bi-play-circle me-2"></i>Train a model</a>
+            <a class="btn btn-aegis-ghost" href="{% url 'ml:model_list' %}"><i class="bi bi-boxes me-2"></i>Model registry</a>
+            <a class="btn btn-aegis-ghost" href="{% url 'ml:model_evaluation' %}"><i class="bi bi-graph-up-arrow me-2"></i>Evaluation</a>
+        </div>
+    </div>
+    <div class="table-responsive mt-3">
+        <table class="table aegis-table align-middle mb-0">
+            <thead>
+                <tr><th>Modality</th><th>Implemented</th><th>Active model</th><th>Artifact</th></tr>
+            </thead>
+            <tbody>
+                {% for row in modality_status %}
+                    <tr>
+                        <td>{{ row.label }}</td>
+                        <td>
+                            {% if row.modality in implemented_modalities %}
+                                <span class="badge bg-success-subtle text-success-emphasis">Yes</span>
+                            {% else %}
+                                <span class="badge bg-secondary-subtle text-secondary-emphasis">Awaiting pipeline</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            {% if row.model %}
+                                <a href="{% url 'ml:model_detail' row.model.pk %}">{{ row.model.name }} {{ row.model.version }}</a>
+                            {% else %}
+                                <span class="aegis-muted">None — deterministic rules only</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            {% if row.available %}<i class="bi bi-check-circle text-success"></i> verified
+                            {% elif row.model %}<i class="bi bi-exclamation-triangle text-warning"></i> integrity failed
+                            {% else %}<span class="aegis-muted">—</span>{% endif %}
+                        </td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<div class="row g-4">
+    <div class="col-lg-7">
+        <div class="aegis-card">
+            <h2 class="aegis-card-title">Recent training jobs</h2>
+            <div class="table-responsive mt-3">
+                <table class="table aegis-table align-middle mb-0">
+                    <thead><tr><th>When</th><th>Modality</th><th>Type</th><th>Status</th><th>Model</th></tr></thead>
+                    <tbody>
+                        {% for job in recent_jobs %}
+                            <tr>
+                                <td><a href="{% url 'ml:job_detail' job.pk %}">{{ job.created_at|date:"d M H:i" }}</a></td>
+                                <td>{{ job.get_modality_display }}</td>
+                                <td class="aegis-mono text-small">{{ job.model_type }}</td>
+                                <td><span class="badge bg-{{ job.status_badge }}-subtle text-{{ job.status_badge }}-emphasis">{{ job.get_status_display }}</span></td>
+                                <td>{% if job.model %}<a href="{% url 'ml:model_detail' job.model.pk %}">{{ job.model.name }} {{ job.model.version }}</a>{% else %}—{% endif %}</td>
+                            </tr>
+                        {% empty %}
+                            <tr><td colspan="5" class="aegis-muted">No training jobs yet.</td></tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+    <div class="col-lg-5">
+        <div class="aegis-card mb-4">
+            <h2 class="aegis-card-title">Promotion thresholds</h2>
+            <p class="aegis-muted text-small">A candidate must meet all of these on held-out data before it can replace the active model.</p>
+            <ul class="list-unstyled mb-0">
+                <li>Minimum precision: <strong>{{ activation_thresholds.min_precision }}</strong></li>
+                <li>Minimum recall: <strong>{{ activation_thresholds.min_recall }}</strong></li>
+                <li>Minimum F1: <strong>{{ activation_thresholds.min_f1 }}</strong></li>
+                <li>Maximum false-positive rate: <strong>{{ activation_thresholds.max_false_positive_rate }}</strong></li>
+            </ul>
+        </div>
+        <div class="aegis-callout aegis-callout-info">
+            Models are trained only on datasets an administrator uploads. User scan submissions are never promoted into training data automatically.
+        </div>
+    </div>
+</div>
+{% endblock %}

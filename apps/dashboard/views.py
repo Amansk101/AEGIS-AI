@@ -353,3 +353,30 @@ def staff_config(request):
             },
         },
     )
+
+
+# --------------------------------------------------------------------------- #
+# AI Training Center (delegates to apps.ml — staff-only views there)
+# --------------------------------------------------------------------------- #
+def ml_training_center(request):
+    from apps.ml.views import training_center
+
+    return training_center(request)
+
+
+def ml_datasets(request):
+    from apps.ml.views import dataset_list
+
+    return dataset_list(request)
+
+
+def ml_models(request):
+    from apps.ml.views import model_list
+
+    return model_list(request)
+
+
+def ml_evaluation(request):
+    from apps.ml.views import model_evaluation
+
+    return model_evaluation(request)

@@ -299,6 +299,7 @@ def result(request, reference_id: str):
                 if meta.get(k)
             },
             "qr_payload": meta.get("qr_payload", ""),
+            "ml_prediction": meta.get("ml_prediction"),
             "gemini_configured": gemini.is_configured(),
             "can_correct": scan.scan_type in {ScanType.SCREENSHOT, ScanType.VOICE},
             "severity_order": ["CRITICAL", "HIGH", "MEDIUM", "LOW", "INFO"],

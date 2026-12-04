@@ -1,0 +1,51 @@
+{% extends "app_base.html" %}
+
+{% block title %}Train a model · AEGIS AI{% endblock %}
+{% block topbar_title %}Train a model{% endblock %}
+{% block topbar_subtitle %}<span class="aegis-muted text-small">Runs a real training job and records real metrics</span>{% endblock %}
+
+{% block app_content %}
+<div class="row g-4">
+    <div class="col-lg-6">
+        <div class="aegis-card">
+            <h2 class="aegis-card-title">Training configuration</h2>
+            <p class="aegis-muted text-small">
+                Training runs synchronously and reports only metrics measured on a held-out split.
+                If the data is insufficient, the job fails with a precise reason — it never invents a result.
+            </p>
+            <form method="post" novalidate>
+                {% csrf_token %}
+                {% for field in form %}
+                    <div class="mb-3">
+                        <label class="form-label" for="{{ field.id_for_label }}">{{ field.label }}</label>
+                        {{ field }}
+                        {% if field.help_text %}<div class="form-text">{{ field.help_text }}</div>{% endif %}
+                        {% for error in field.errors %}<div class="text-danger text-small">{{ error }}</div>{% endfor %}
+                    </div>
+                {% endfor %}
+                <button type="submit" class="btn btn-aegis-primary w-100"><i class="bi bi-play-circle me-2"></i>Start training</button>
+            </form>
+        </div>
+    </div>
+    <div class="col-lg-6">
+        <div class="aegis-card">
+            <h2 class="aegis-card-title">Recent jobs</h2>
+            <div class="table-responsive mt-3">
+                <table class="table aegis-table align-middle mb-0">
+                    <thead><tr><th>When</th><th>Modality</th><th>Status</th><th>Model</th></tr></thead>
+                    <tbody>
+                        {% for job in recent %}
+                            <tr>
+                                <td><a href="{% url 'ml:job_detail' job.pk %}">{{ job.created_at|date:"d M H:i" }}</a></td>
+                                <td>{{ job.get_modality_display }}</td>
+                                <td><span class="badge bg-{{ job.status_badge }}-subtle text-{{ job.status_badge }}-emphasis">{{ job.get_status_display }}</span></td>
+                                <td>{% if job.model %}{{ job.model.name }} {{ job.model.version }}{% else %}—{% endif %}</td>
+                            </tr>
+                        {% empty %}<tr><td colspan="4" class="aegis-muted">No jobs yet.</td></tr>{% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

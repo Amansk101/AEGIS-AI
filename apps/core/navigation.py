@@ -38,6 +38,10 @@ STAFF_NAV = [
     {"label": "User Threat Reports", "url_name": "intelligence:report_queue", "icon": "flag"},
     {"label": "Dataset Management", "url_name": "intelligence:dataset_list", "icon": "collection"},
     {"label": "AI Evaluation", "url_name": "intelligence:evaluation", "icon": "clipboard-data"},
+    {"label": "AI Training Center", "url_name": "ml:training_center", "icon": "cpu"},
+    {"label": "ML Datasets", "url_name": "ml:dataset_list", "icon": "database-add"},
+    {"label": "ML Models", "url_name": "ml:model_list", "icon": "boxes"},
+    {"label": "Model Evaluation", "url_name": "ml:model_evaluation", "icon": "graph-up-arrow"},
     {"label": "Audit Logs", "url_name": "audit:list", "icon": "journals"},
     {"label": "System Configuration", "url_name": "dashboard:staff_config", "icon": "sliders"},
 ]

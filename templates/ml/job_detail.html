@@ -1,0 +1,40 @@
+{% extends "app_base.html" %}
+
+{% block title %}Training job #{{ job.pk }} · AEGIS AI{% endblock %}
+{% block topbar_title %}Training job #{{ job.pk }}{% endblock %}
+{% block topbar_subtitle %}<span class="aegis-muted text-small">{{ job.get_modality_display }} · {{ job.model_type }}</span>{% endblock %}
+
+{% block app_content %}
+<div class="row g-4">
+    <div class="col-lg-5">
+        <div class="aegis-card">
+            <h2 class="aegis-card-title">Summary</h2>
+            <dl class="row mb-0 text-small">
+                <dt class="col-5 aegis-muted">Status</dt><dd class="col-7"><span class="badge bg-{{ job.status_badge }}-subtle text-{{ job.status_badge }}-emphasis">{{ job.get_status_display }}</span></dd>
+                <dt class="col-5 aegis-muted">Progress</dt><dd class="col-7">{{ job.progress }}%</dd>
+                <dt class="col-5 aegis-muted">Dataset</dt><dd class="col-7">{% if job.dataset %}<a href="{% url 'ml:dataset_detail' job.dataset.pk %}">{{ job.dataset.name }} {{ job.dataset.version }}</a>{% else %}—{% endif %}</dd>
+                <dt class="col-5 aegis-muted">Started</dt><dd class="col-7">{{ job.started_at|date:"d M Y, H:i"|default:"—" }}</dd>
+                <dt class="col-5 aegis-muted">Finished</dt><dd class="col-7">{{ job.finished_at|date:"d M Y, H:i"|default:"—" }}</dd>
+                <dt class="col-5 aegis-muted">Duration</dt><dd class="col-7">{{ job.duration_seconds|floatformat:1 }}s</dd>
+                <dt class="col-5 aegis-muted">Executed by</dt><dd class="col-7">{{ job.executed_by|default:"—" }}</dd>
+            </dl>
+            <hr>
+            <h3 class="h6">Hyperparameters</h3>
+            <pre class="aegis-mono text-small mb-0">{{ job.hyperparameters }}</pre>
+            {% if job.model %}
+                <hr>
+                <a class="btn btn-aegis-primary w-100" href="{% url 'ml:model_detail' job.model.pk %}"><i class="bi bi-box-arrow-up-right me-2"></i>View registered model</a>
+            {% endif %}
+        </div>
+    </div>
+    <div class="col-lg-7">
+        {% if job.error %}
+            <div class="aegis-callout aegis-callout-warning mb-4"><strong>Failure reason:</strong> {{ job.error }}</div>
+        {% endif %}
+        <div class="aegis-card">
+            <h2 class="aegis-card-title">Run log</h2>
+            <pre class="aegis-mono text-small mb-0" style="white-space:pre-wrap;">{{ job.log|default:"No log output." }}</pre>
+        </div>
+    </div>
+</div>
+{% endblock %}

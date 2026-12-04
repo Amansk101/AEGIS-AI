@@ -46,10 +46,11 @@ apps/                    all AEGIS AI applications
 ├── notifications/       in-app alerts
 ├── intelligence/        verified indicator store + user threat reports
 ├── ai_assistant/        Gemini client, guardrails, chat sessions
+├── ml/                  real ML training, dataset management, model registry
 └── audit/               append-only security log
 ```
 
-`INSTALLED_APPS` registers all ten apps plus Django's own apps and DRF. `MIDDLEWARE`
+`INSTALLED_APPS` registers all eleven apps plus Django's own apps and DRF. `MIDDLEWARE`
 adds two project middleware classes after Django's defaults:
 
 - `apps.accounts.middleware.UserActivityMiddleware` — updates `Profile.last_seen_at`
@@ -231,7 +232,63 @@ is analysed directly and the platform records which source was used
 - `delete_scan` removes the scan, its result and its blobs (owner or staff only) and
   records the deletion.
 
-## 6. Threat intelligence (`apps/intelligence/`)
+## 6. AI/ML training subsystem (`apps/ml/`)
+
+A real, end-to-end supervised-learning subsystem. Full operator documentation is
+in [AI_TRAINING_GUIDE.md](AI_TRAINING_GUIDE.md); the architecture summary is here.
+
+```
+apps/ml/
+├── constants.py       Modality, DatasetLabel, ModelType, ModelStatus, TrainingStatus
+├── models.py          Dataset, DatasetRecord, TrainingJob, MLModel
+├── datasets.py        strict import/validation/stats for CSV/JSON/JSONL/TXT/ZIP
+├── features.py        TextNormalizer + URL/UPI feature extractors (module-level,
+│                      so serialised pipelines reload cleanly)
+├── training.py        real scikit-learn training + held-out evaluation
+├── registry.py        artifact storage, SHA-256 integrity, load cache, deployment
+├── inference.py       turns a prediction into one ML_MODEL Evidence item
+├── services.py        create_dataset / run_training / activate / rollback / overview
+├── views.py + urls.py staff-only AI Training Center (/ml/…)
+├── management/commands/{train_*_model, train_all_models, seed_ml_dataset}
+└── tests.py           real-training test suite (no mocks)
+```
+
+### 6.1 One model per modality
+
+The orchestrator picks a specialised model family per input (`SCAN_TYPE_MODALITY`):
+`TEXT`, `URL`, `UPI`, `IMAGE`, `QR`, `VOICE`, `FILE` and `MULTIMODAL`. All eight
+have a fully implemented training pipeline. IMAGE and VOICE are trained on
+OCR-extracted text and speech transcripts (a dedicated vision/acoustic backbone is
+optional, not required); QR trains on decoded payloads, FILE on JSON file metadata
+and MULTIMODAL on the vector of per-modality scores. A scan prefers its own
+modality's model and falls back to a related one (screenshot/voice → `TEXT`,
+QR → `URL` → `TEXT`) when the primary model is not deployed.
+
+### 6.2 Evidence, not verdicts
+
+An active model contributes exactly one `Evidence` item with source `ML_MODEL`
+(severity scaled from the threat probability, model name + version recorded). It
+is weighed alongside every deterministic signal; the central engine still owns the
+verdict. When no model is active for a modality, `inference.analyse()` returns no
+evidence and a clear reason, so the scanner falls back to deterministic rules and
+never shows a fabricated AI confidence.
+
+### 6.3 Leak-free training
+
+Duplicates are dropped *before* splitting; URL datasets are split grouped by
+registrable domain (the same site never appears in train and test); other splits
+are stratified. Every reported metric comes from an actual held-out evaluation.
+Training refuses to proceed (with a precise reason) on a single class, too few
+samples per class, or an unimplemented modality.
+
+### 6.4 Registry, integrity and deployment
+
+Trained pipelines are serialised to `ML_ARTIFACT_DIR` (outside `MEDIA_ROOT`,
+git-ignored), checksummed with SHA-256, and integrity-verified before every load.
+Promotion to `ACTIVE` is gated on real evaluation thresholds, only one model per
+modality may be active, and activation/deactivation/rollback are audit-logged.
+
+## 7. Threat intelligence (`apps/intelligence/`)
 
 The intelligence store is **database-backed and human-verified**:
 
@@ -251,7 +308,7 @@ links it back via `promoted_indicator`.
 ever returns evidence for indicators whose `is_active` property is true (i.e. `VERIFIED`
 and not expired); everything else is ignored.
 
-## 7. AI assistant (`apps/ai_assistant/`)
+## 8. AI assistant (`apps/ai_assistant/`)
 
 The assistant is an **explanation layer**, not a detector.
 
@@ -270,7 +327,7 @@ The assistant is an **explanation layer**, not a detector.
   is audit-logged (`ASSISTANT_MESSAGE`) with the model name, latency and whether the
   reply was sanitised.
 
-## 8. Reporting (`apps/reports/`)
+## 9. Reporting (`apps/reports/`)
 
 `build_report_context(scan)` assembles the report view-model: brand, reference,
 scan type, band, score, confidence, indicators, evidence, recommendations, limitations
@@ -287,14 +344,14 @@ view instead of failing.
 Reports are strictly owner-scoped; staff may view any report. Views and downloads are
 audit-logged (`REPORT_VIEWED`, `REPORT_DOWNLOADED`).
 
-## 9. Notifications (`apps/notifications/`)
+## 10. Notifications (`apps/notifications/`)
 
 In-app notifications are created when a scan completes and are surfaced through a
 context processor (unread badge) and the notification list. E-mail is only ever
 attempted when SMTP is configured (`AEGIS_EMAIL_ENABLED`). `mark_read`, `mark_all_read`
 and `clear_all` are POST-only state changes.
 
-## 10. Audit logging (`apps/audit/`)
+## 11. Audit logging (`apps/audit/`)
 
 `log_action(...)` writes an `AuditLog` row for each security-relevant action (25 action
 values across authentication, scanning, intelligence, moderation, assistant and
@@ -304,33 +361,33 @@ IP is resolved from `X-Forwarded-For` (behind a trusted proxy) or `REMOTE_ADDR`.
 actor's username is copied into `actor_label` so history survives account deletion.
 Staff can browse, filter, search and export audit logs as CSV.
 
-## 11. Cross-cutting concerns
+## 12. Cross-cutting concerns
 
-### 11.1 Private media storage
+### 12.1 Private media storage
 
 `apps/core/storage.py` provides `private_media_storage` (`base_url=None`), writing under
 `AEGIS_PRIVATE_UPLOAD_DIR` (`private_uploads/`). Files are never in the public web root.
 `UploadedFile.delete()` removes the blob alongside the row.
 
-### 11.2 Rate limiting
+### 12.2 Rate limiting
 
 `apps/core/ratelimit.py` implements a cache-backed limiter keyed by client identity.
 Rule strings (e.g. `"30/15m"`) are configured under `RATE_LIMITS`. Triggered limits
 return 429 and are audit-logged (`RATE_LIMITED`). DRF endpoints additionally use
 `ScopedRateThrottle` with `scanner` and `assistant` scopes.
 
-### 11.3 Data retention
+### 12.3 Data retention
 
 `manage.py purge_expired_data` deletes expired uploads (and their blobs) based on
 `AEGIS_UPLOAD_RETENTION_DAYS`. It is suitable for scheduling as a cron job.
 
-### 11.4 Configuration surface
+### 12.4 Configuration surface
 
 `apps/dashboard/views.staff_config` renders the *effective, non-secret* configuration
 (which integrations are configured, thresholds, limits). A test asserts it never leaks
 `SECRET_KEY`.
 
-## 12. Extension points
+## 13. Extension points
 
 - **New scanner type** — add a `ScanType`, a pure detector returning a
   `DetectionResult`, a form, a view, a template and a URL entry. It will inherit the
@@ -341,6 +398,10 @@ return 429 and are audit-logged (`RATE_LIMITED`). DRF endpoints additionally use
   uniformly.
 - **New reputation provider** — extend `detectors/reputation.py`; always degrade to a
   limitation when misconfigured.
+- **New ML modality/model type** — add the modality to `Modality`, implement its
+  extractor/training branch and evaluation in `apps/ml/`, and map a scan type to it in
+  `inference.SCAN_TYPE_MODALITY`. It inherits dataset management, registry, integrity
+  checks, deployment and the training dashboard.
 
 See [DATABASE.md](DATABASE.md) for the persistence model and
 [SECURITY.md](SECURITY.md) for the controls in detail.

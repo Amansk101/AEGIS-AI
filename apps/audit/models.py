@@ -45,6 +45,14 @@ class AuditAction(models.TextChoices):
     ASSISTANT_MESSAGE = "ASSISTANT_MESSAGE", "Assistant message"
     CONFIG_CHANGED = "CONFIG_CHANGED", "Configuration changed"
     CONTACT_MESSAGE = "CONTACT_MESSAGE", "Contact message received"
+    ML_DATASET_UPLOADED = "ML_DATASET_UPLOADED", "ML dataset uploaded"
+    ML_DATASET_IMPORTED = "ML_DATASET_IMPORTED", "ML dataset imported"
+    ML_TRAINING_STARTED = "ML_TRAINING_STARTED", "ML training started"
+    ML_TRAINING_COMPLETED = "ML_TRAINING_COMPLETED", "ML training completed"
+    ML_TRAINING_FAILED = "ML_TRAINING_FAILED", "ML training failed"
+    MODEL_ACTIVATED = "MODEL_ACTIVATED", "ML model activated"
+    MODEL_DEACTIVATED = "MODEL_DEACTIVATED", "ML model deactivated"
+    MODEL_ROLLED_BACK = "MODEL_ROLLED_BACK", "ML model rolled back"
 
 
 class AuditSeverity(models.TextChoices):

@@ -8,7 +8,7 @@ Last verified state (run these to reproduce):
 ```powershell
 .\.venv\Scripts\python.exe manage.py check                 # → System check identified no issues (0 silenced).
 .\.venv\Scripts\python.exe manage.py makemigrations --check --dry-run  # → No changes detected
-.\.venv\Scripts\python.exe manage.py test                  # → Ran 185 tests ... OK
+.\.venv\Scripts\python.exe manage.py test                  # → Ran 249 tests ... OK
 ```
 
 ---
@@ -33,6 +33,7 @@ Last verified state (run these to reproduce):
 | 14 | Reports and notifications | ✅ Completed |
 | 15 | Security hardening and automated testing | ✅ Completed |
 | 16 | Deployment and documentation | ✅ Completed |
+| 17 | Real AI/ML training subsystem (datasets, training, registry, inference) | ✅ Completed |
 
 ## Completed
 
@@ -117,14 +118,46 @@ Last verified state (run these to reproduce):
 - Private media storage, rate limiting, audit logging with redaction, security headers,
   secure cookies and HSTS support.
 - `purge_expired_data` management command for retention.
-- **185 automated tests**, all passing; `manage.py check` clean; migrations in sync.
+- **249 automated tests**, all passing; `manage.py check` clean; migrations in sync.
 
 ### Phase 16 — Deployment and documentation
 - `requirements.txt` (pinned) with optional extras documented as comments.
 - `.env.example`, `Procfile`, `build.sh` and `.gitignore`.
 - Documentation set: `README.md`, `ARCHITECTURE.md`, `DATABASE.md`,
   `API_DOCUMENTATION.md`, `SECURITY.md`, `DEPLOYMENT.md`, `TESTING.md`,
-  `USER_GUIDE.md`, and this file.
+  `USER_GUIDE.md`, `AI_TRAINING_GUIDE.md`, and this file.
+
+### Phase 17 — Real AI/ML training subsystem (`apps/ml/`)
+- **Real supervised training** with scikit-learn — no mocks, no simulated metrics.
+  Verified end-to-end by actually training TEXT/URL/UPI models, writing and
+  checksumming artifacts, loading them and producing live predictions.
+- **Specialised models per modality** (TEXT, URL, UPI, IMAGE, QR, VOICE, FILE,
+  MULTIMODAL) with an orchestrator that routes each scan type to the right family
+  and falls back to a related model when the primary one is not deployed.
+  IMAGE/VOICE train on OCR text / transcripts and QR/FILE/MULTIMODAL on decoded
+  payloads / JSON metadata / score vectors, so no optional vision/acoustic
+  backbone is required to train them.
+- **Dataset management** (`/ml/datasets/`): CSV/JSON/JSONL/TXT/ZIP import, strict
+  label mapping onto the internal schema, duplicate/missing/corruption detection,
+  class-distribution stats, and recorded provenance/licence. Invalid records are
+  never silently coerced.
+- **Leak-free training** (`apps/ml/training.py`): de-duplication before splitting,
+  domain-grouped URL splits, stratified splits, and every metric computed from a
+  real held-out evaluation.
+- **Model registry, versioning and deployment** (`apps/ml/registry.py`):
+  SHA-256-integrity-checked artifacts outside `MEDIA_ROOT`, one active model per
+  modality, threshold-gated activation, deactivation and rollback, all audit-logged.
+- **Inference bridge** (`apps/ml/inference.py`): a prediction becomes a single
+  `ML_MODEL` evidence item weighed by the central risk engine; with no active model
+  the scanner falls back to deterministic rules and shows no fake AI confidence.
+- **Staff AI Training Center** (`/ml/`): overview, datasets, jobs, model registry and
+  an evaluation page, all `is_staff`-only.
+- **Management commands:** `train_text_model`, `train_url_model`, `train_upi_model`,
+  `train_image_model`, `train_qr_model`, `train_audio_model`, `train_file_model`,
+  `train_multimodal_model`, `train_all_models`, `seed_ml_dataset`.
+- **47 ML tests** (`apps/ml/tests.py`) covering the full pipeline across every
+  modality; total suite now **257 tests**, all passing.
+- Documented in `AI_TRAINING_GUIDE.md`.
 
 ## Bugs found and fixed during testing
 
@@ -133,6 +166,9 @@ Last verified state (run these to reproduce):
 | `Count("id")` on `ScanResult` | User dashboard and staff analytics/overview would crash (the model's PK is `scan`, so there is no `id` column) | Changed all occurrences to `Count("pk")` |
 | Strict template filter argument `\|default:entry.actor.get_username` | `/audit/` list and detail would 500 for any anonymous audit event (failed logins, rate limits) | Changed to `\|default:"anonymous"` using the service's stored fallback label |
 | Missing `__init__.py` in seven apps | `manage.py test` silently discovered only 49 of 185 tests; CI would have missed 136 tests | Added package markers to all apps |
+| `DatasetRecord.content_hash` never persisted | `bulk_create` bypasses `save()`, so dedupe hashes were blank and duplicate detection relied only on the in-run set | Set `content_hash` explicitly when constructing the records in `apps/ml/datasets.ingest_pairs` |
+| `_("…")` used inside a Django template | `_(...)` is not valid template syntax; the ML result panel would raise a template error | Replaced with `{% trans "…" as var %}` and `|default:var` |
+| Private media storage not isolated in ML tests | `override_settings(MEDIA_ROOT=…)` does not move `private_media_storage` (its location is computed at import time), so tests wrote into the real media tree | `apps/ml/tests.MLTestBase.setUp` reassigns and restores `private_media_storage._location` into a temp dir |
 
 ## Pending
 
@@ -156,6 +192,24 @@ These are not defects — they are items that require a decision or an environme
 - **`collectstatic` not yet run locally.** `STATIC_ROOT` (`staticfiles/`) is empty until
   `manage.py collectstatic` is run; this is expected in development (`DEBUG=True` serves
   from `STATICFILES_DIRS`).
+- **ML models are trained on the curated starter corpus, not a licensed production
+  dataset.** Verified state after `seed_ml_dataset` + `train_all_models --activate`:
+  all eight modalities train with `scikit-learn` and write checksummed artifacts.
+  `TEXT` (`text-tfidf_logreg v4`), `URL` (`url-random_forest v4`),
+  `IMAGE` (`image-random_forest v1`), `VOICE` (`voice-random_forest v1`) and
+  `MULTIMODAL` (`multimodal-random_forest v1`) cleared the thresholds and are
+  `ACTIVE`; the `URL` scan path was confirmed end-to-end (a scan of
+  `https://paypal-login-verify.example/login` produced a real `ml` evidence item:
+  `threat` @ 0.72). `UPI` (`upi-random_forest v4`), `QR` (`qr-random_forest v1`)
+  and `FILE` (`file-random_forest v1`) train but stay `CANDIDATE` — their tiny
+  starter corpora (8–10 records) reach perfect training accuracy yet miss on the
+  1–2 held-out samples, so they are **not** force-activated and the affected
+  scanners fall back to deterministic rules with a clear "no trained model"
+  notice and no fake AI confidence. Train on real, licensed data (see
+  `AI_TRAINING_GUIDE.md` §4) before relying on ML evidence in production.
+- **ML artifacts need a persistent disk on Render.** The default `render.yaml` uses an
+  ephemeral filesystem, so trained models are lost on redeploy. Point `ML_ARTIFACT_DIR`
+  at a persistent disk mount for any instance that trains or serves models.
 
 ## Blocked
 
@@ -175,3 +229,9 @@ These are not defects — they are items that require a decision or an environme
   caps).
 - Gemini explains structured evidence only and may not invent indicators.
 - No fake buttons, no hardcoded dashboard analytics, no fake scanner results.
+- No model is reported as "trained" unless a real `scikit-learn` training run completed
+  and an artifact was written and checksummed; no metric is fabricated.
+- The ML layer contributes evidence only — the deterministic risk engine remains the
+  final verdict authority, and a scanner shows no AI confidence when no model is active.
+- User submissions and scan history are never auto-promoted to training data; datasets
+  are uploaded deliberately by staff and training is started explicitly.

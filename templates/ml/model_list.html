@@ -1,0 +1,33 @@
+{% extends "app_base.html" %}
+
+{% block title %}Model registry · AEGIS AI{% endblock %}
+{% block topbar_title %}Model registry{% endblock %}
+{% block topbar_subtitle %}<span class="aegis-muted text-small">Versioned, checksummed model artifacts and their deployment status</span>{% endblock %}
+
+{% block app_content %}
+<div class="aegis-card">
+    <div class="table-responsive">
+        <table class="table aegis-table align-middle mb-0">
+            <thead>
+                <tr><th>Model</th><th>Modality</th><th>Type</th><th>Status</th><th>F1</th><th>Precision</th><th>Recall</th><th>Trained</th></tr>
+            </thead>
+            <tbody>
+                {% for model in models %}
+                    <tr>
+                        <td><a href="{% url 'ml:model_detail' model.pk %}">{{ model.name }} {{ model.version }}</a></td>
+                        <td>{{ model.get_modality_display }}</td>
+                        <td class="aegis-mono text-small">{{ model.model_type }}</td>
+                        <td><span class="badge bg-{{ model.status_badge }}-subtle text-{{ model.status_badge }}-emphasis">{{ model.get_status_display }}</span></td>
+                        <td>{{ model.f1_score }}</td>
+                        <td>{{ model.precision }}</td>
+                        <td>{{ model.recall }}</td>
+                        <td>{{ model.trained_at|date:"d M Y"|default:"—" }}</td>
+                    </tr>
+                {% empty %}
+                    <tr><td colspan="8" class="aegis-muted">No models registered yet. Train one to populate the registry.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

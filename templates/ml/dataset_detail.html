@@ -1,0 +1,126 @@
+{% extends "app_base.html" %}
+{% load humanize %}
+
+{% block title %}{{ dataset.name }} · AEGIS AI{% endblock %}
+{% block topbar_title %}Dataset: {{ dataset.name }}{% endblock %}
+{% block topbar_subtitle %}<span class="aegis-muted text-small aegis-mono">{{ dataset.version }} · {{ dataset.get_modality_display }}</span>{% endblock %}
+
+{% block app_content %}
+<div class="row g-3 mb-4">
+    <div class="col-sm-6 col-lg-3">
+        <div class="aegis-stat"><div class="aegis-stat-label">Total records</div><div class="aegis-stat-value">{{ dataset.stats.total_records|default:0|intcomma }}</div></div>
+    </div>
+    <div class="col-sm-6 col-lg-3">
+        <div class="aegis-stat aegis-stat-accent is-low"><div class="aegis-stat-label">Trainable</div><div class="aegis-stat-value">{{ dataset.stats.trainable_records|default:0|intcomma }}</div></div>
+    </div>
+    <div class="col-sm-6 col-lg-3">
+        <div class="aegis-stat aegis-stat-accent is-medium"><div class="aegis-stat-label">Invalid</div><div class="aegis-stat-value">{{ dataset.stats.invalid_records|default:0|intcomma }}</div></div>
+    </div>
+    <div class="col-sm-6 col-lg-3">
+        <div class="aegis-stat aegis-stat-accent is-high"><div class="aegis-stat-label">Duplicates</div><div class="aegis-stat-value">{{ dataset.stats.duplicate_records|default:0|intcomma }}</div></div>
+    </div>
+</div>
+
+<div class="row g-4 mb-4">
+    <div class="col-lg-6">
+        <div class="aegis-card h-100">
+            <h2 class="aegis-card-title">Class distribution</h2>
+            <div style="height:260px; position:relative;"><canvas id="classChart"></canvas></div>
+        </div>
+    </div>
+    <div class="col-lg-6">
+        <div class="aegis-card h-100">
+            <h2 class="aegis-card-title">Provenance</h2>
+            <dl class="row mb-0 text-small">
+                <dt class="col-4 aegis-muted">Source</dt><dd class="col-8">{{ dataset.source|default:"—" }}</dd>
+                <dt class="col-4 aegis-muted">License</dt><dd class="col-8">{{ dataset.license|default:"—" }}</dd>
+                <dt class="col-4 aegis-muted">Labelling</dt><dd class="col-8">{{ dataset.labeling_method|default:"—" }}</dd>
+                <dt class="col-4 aegis-muted">Intended use</dt><dd class="col-8">{{ dataset.intended_use|default:"—" }}</dd>
+                <dt class="col-4 aegis-muted">Limitations</dt><dd class="col-8">{{ dataset.known_limitations|default:"—" }}</dd>
+                <dt class="col-4 aegis-muted">SHA-256</dt><dd class="col-8 aegis-mono text-small">{{ dataset.sha256|default:"—" }}</dd>
+                <dt class="col-4 aegis-muted">Created</dt><dd class="col-8">{{ dataset.created_at|date:"d M Y, H:i" }}{% if dataset.created_by %} by {{ dataset.created_by }}{% endif %}</dd>
+            </dl>
+            <hr>
+            <div class="d-flex flex-wrap gap-2">
+                <a class="btn btn-aegis-ghost btn-sm" href="{% url 'ml:start_training' %}"><i class="bi bi-play-circle me-1"></i>Train with this</a>
+                <form method="post" action="{% url 'ml:dataset_reimport' dataset.pk %}">{% csrf_token %}<button class="btn btn-aegis-ghost btn-sm"><i class="bi bi-arrow-repeat me-1"></i>Re-import</button></form>
+                <form method="post" action="{% url 'ml:dataset_archive' dataset.pk %}">{% csrf_token %}<button class="btn btn-aegis-ghost btn-sm">{% if dataset.is_archived %}Restore{% else %}Archive{% endif %}</button></form>
+            </div>
+        </div>
+    </div>
+</div>
+
+{% if dataset.error_log %}
+<div class="aegis-callout aegis-callout-warning mb-4"><strong>Import notes:</strong> {{ dataset.error_log }}</div>
+{% endif %}
+
+<div class="row g-4">
+    <div class="col-lg-8">
+        <div class="aegis-card">
+            <h2 class="aegis-card-title">Records preview <span class="aegis-muted text-small">(first 200 of {{ total_records }})</span></h2>
+            <div class="table-responsive mt-3" style="max-height:420px; overflow:auto;">
+                <table class="table aegis-table align-middle mb-0 text-small">
+                    <thead><tr><th>Label</th><th>Content</th><th>Flags</th></tr></thead>
+                    <tbody>
+                        {% for record in records %}
+                            <tr>
+                                <td>{{ record.get_label_display }}</td>
+                                <td class="aegis-mono">{{ record.content|truncatechars:90 }}</td>
+                                <td>
+                                    {% if record.is_duplicate %}<span class="badge bg-secondary-subtle text-secondary-emphasis">duplicate</span>{% endif %}
+                                    {% if not record.is_valid %}<span class="badge bg-danger-subtle text-danger-emphasis" title="{{ record.validation_error }}">invalid</span>{% endif %}
+                                </td>
+                            </tr>
+                        {% empty %}<tr><td colspan="3" class="aegis-muted">No records.</td></tr>{% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+    <div class="col-lg-4">
+        <div class="aegis-card">
+            <h2 class="aegis-card-title">Models trained on this dataset</h2>
+            <ul class="list-unstyled mb-0">
+                {% for model in models %}
+                    <li class="mb-2">
+                        <a href="{% url 'ml:model_detail' model.pk %}">{{ model.name }} {{ model.version }}</a>
+                        <span class="badge bg-{{ model.status_badge }}-subtle text-{{ model.status_badge }}-emphasis">{{ model.get_status_display }}</span>
+                        <div class="aegis-muted text-small">F1 {{ model.f1_score }} · {{ model.trained_at|date:"d M Y" }}</div>
+                    </li>
+                {% empty %}<li class="aegis-muted">None yet.</li>{% endfor %}
+            </ul>
+        </div>
+    </div>
+</div>
+
+{{ chart|json_script:"class-chart-data" }}
+{% endblock %}
+
+{% block extra_js %}
+<script>
+(function () {
+    const el = document.getElementById('class-chart-data');
+    if (!el || typeof Chart === 'undefined') return;
+    const data = JSON.parse(el.textContent);
+    const canvas = document.getElementById('classChart');
+    if (!canvas) return;
+    new Chart(canvas, {
+        type: 'bar',
+        data: {
+            labels: data.labels,
+            datasets: [{
+                label: 'Records',
+                data: data.values,
+                backgroundColor: '#3B82F6'
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: { legend: { display: false } },
+            scales: { y: { beginAtZero: true } }
+        }
+    });
+})();
+</script>
+{% endblock %}

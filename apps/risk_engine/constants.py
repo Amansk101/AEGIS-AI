@@ -94,5 +94,6 @@ class EvidenceSource(models.TextChoices):
     TRANSCRIPT = "transcript", "Speech Transcript"
     DECODER = "decoder", "Payload Decoder"
     EXTERNAL = "external", "External Reputation Service"
+    ML_MODEL = "ml", "Machine Learning Model"
     USER = "user", "User Provided"
     SYSTEM = "system", "Platform"

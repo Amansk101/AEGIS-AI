@@ -22,6 +22,11 @@ from .base import (
 )
 from .url import analyse_text_urls
 
+# NOTE: Machine-learning inference for the text modality is applied centrally
+# in apps.scanner.services._finalise via apps.ml.inference.analyse. Detectors
+# stay deterministic; the ML prediction becomes one evidence item among many
+# and never overrides the risk engine verdict.
+
 # --- Vocabulary --------------------------------------------------------- #
 
 REQUEST_VERBS = (

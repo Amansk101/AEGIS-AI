@@ -19,6 +19,7 @@ urlpatterns = [
     path("assistant/", include("apps.ai_assistant.urls")),
     path("audit/", include("apps.audit.urls")),
     path("cases/", include("apps.cases.urls")),
+    path("ml/", include("apps.ml.urls")),
 ]
 
 handler400 = "apps.core.views.custom_400"

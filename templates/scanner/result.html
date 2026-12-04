@@ -156,6 +156,46 @@
     {% endif %}
 </div>
 
+{% if ml_prediction %}
+<div class="aegis-card mt-4">
+    <h2 class="aegis-card-title"><i class="bi bi-cpu me-2 aegis-cyan"></i>{% trans "Machine-learning model" %}</h2>
+    {% if ml_prediction.available %}
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
+            <span class="aegis-chip">
+                <i class="bi bi-box-seam me-1"></i>{{ ml_prediction.model|default:"—" }}
+            </span>
+            <span class="aegis-muted text-small">{{ ml_prediction.model_type }}</span>
+        </div>
+        <div class="row g-2 text-small mb-2">
+            <div class="col-sm-6 col-md-3">
+                <span class="aegis-muted d-block">{% trans "Prediction" %}</span>
+                <strong>{{ ml_prediction.label }}</strong>
+            </div>
+            <div class="col-sm-6 col-md-3">
+                <span class="aegis-muted d-block">{% trans "Threat likelihood" %}</span>
+                <strong>{% widthratio ml_prediction.threat_probability 1 100 %}%</strong>
+            </div>
+            <div class="col-sm-6 col-md-3">
+                <span class="aegis-muted d-block">{% trans "Trusted accuracy" %}</span>
+                <strong>{% widthratio ml_prediction.metrics.accuracy 1 100 %}%</strong>
+            </div>
+            <div class="col-sm-6 col-md-3">
+                <span class="aegis-muted d-block">{% trans "Trusted F1" %}</span>
+                <strong>{% widthratio ml_prediction.metrics.f1 1 100 %}%</strong>
+            </div>
+        </div>
+        <p class="aegis-muted text-small mb-0">
+            {% trans "This is one piece of statistical evidence produced by a trained model. It is weighed by the deterministic risk engine alongside every other signal — it does not decide the verdict on its own." %}
+        </p>
+    {% else %}
+        {% trans "No trained machine-learning model was available for this scan; the verdict was produced by the deterministic rules alone." as ml_fallback_reason %}
+        <p class="aegis-muted text-small mb-0">
+            <i class="bi bi-info-circle me-1"></i>{{ ml_prediction.reason|default:ml_fallback_reason }}
+        </p>
+    {% endif %}
+</div>
+{% endif %}
+
 <div class="aegis-card mt-4">
     <h2 class="aegis-card-title"><i class="bi bi-card-text me-2 aegis-cyan"></i>{% trans "Submitted content (masked preview)" %}</h2>
     <p class="aegis-muted text-small">

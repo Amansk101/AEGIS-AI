@@ -1,0 +1,58 @@
+{% extends "app_base.html" %}
+{% load humanize %}
+
+{% block title %}ML Datasets · AEGIS AI{% endblock %}
+{% block topbar_title %}ML Datasets{% endblock %}
+{% block topbar_subtitle %}<span class="aegis-muted text-small">Upload, validate and version labelled corpora</span>{% endblock %}
+
+{% block app_content %}
+<div class="row g-4">
+    <div class="col-lg-5">
+        <div class="aegis-card">
+            <h2 class="aegis-card-title">Upload a dataset</h2>
+            <p class="aegis-muted text-small">
+                CSV, JSON, JSONL or TXT, with an optional ZIP manifest. Files are validated on import;
+                records with unmappable labels are kept but marked invalid — never silently converted.
+            </p>
+            <form method="post" enctype="multipart/form-data" novalidate>
+                {% csrf_token %}
+                {% for field in form %}
+                    <div class="mb-3">
+                        <label class="form-label" for="{{ field.id_for_label }}">{{ field.label }}</label>
+                        {{ field }}
+                        {% if field.help_text %}<div class="form-text">{{ field.help_text }}</div>{% endif %}
+                        {% for error in field.errors %}<div class="text-danger text-small">{{ error }}</div>{% endfor %}
+                    </div>
+                {% endfor %}
+                <button type="submit" class="btn btn-aegis-primary w-100"><i class="bi bi-upload me-2"></i>Upload &amp; import</button>
+            </form>
+        </div>
+    </div>
+    <div class="col-lg-7">
+        <div class="aegis-card">
+            <h2 class="aegis-card-title">Datasets</h2>
+            <div class="table-responsive mt-3">
+                <table class="table aegis-table align-middle mb-0">
+                    <thead><tr><th>Name</th><th>Modality</th><th>Records</th><th>Status</th><th>Models</th></tr></thead>
+                    <tbody>
+                        {% for dataset in datasets %}
+                            <tr>
+                                <td>
+                                    <a href="{% url 'ml:dataset_detail' dataset.pk %}">{{ dataset.name }}</a>
+                                    <div class="aegis-muted text-small aegis-mono">{{ dataset.version }}</div>
+                                </td>
+                                <td>{{ dataset.get_modality_display }}</td>
+                                <td>{{ dataset.stats.trainable_records|default:0|intcomma }} trainable</td>
+                                <td><span class="badge bg-{{ dataset.status_badge }}-subtle text-{{ dataset.status_badge }}-emphasis">{{ dataset.get_status_display }}</span></td>
+                                <td>{{ dataset.model_count }}</td>
+                            </tr>
+                        {% empty %}
+                            <tr><td colspan="5" class="aegis-muted">No datasets uploaded yet.</td></tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

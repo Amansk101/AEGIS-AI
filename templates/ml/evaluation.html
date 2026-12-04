@@ -1,0 +1,50 @@
+{% extends "app_base.html" %}
+
+{% block title %}Model evaluation · AEGIS AI{% endblock %}
+{% block topbar_title %}Model evaluation{% endblock %}
+{% block topbar_subtitle %}<span class="aegis-muted text-small">Compare candidates against the active models and the promotion thresholds</span>{% endblock %}
+
+{% block app_content %}
+<div class="aegis-card mb-4">
+    <h2 class="aegis-card-title">Promotion thresholds</h2>
+    <p class="aegis-muted text-small mb-0">
+        Precision ≥ {{ thresholds.min_precision }} · Recall ≥ {{ thresholds.min_recall }} ·
+        F1 ≥ {{ thresholds.min_f1 }} · False-positive rate ≤ {{ thresholds.max_false_positive_rate }}
+    </p>
+</div>
+
+<div class="aegis-card">
+    <h2 class="aegis-card-title">Active &amp; candidate models</h2>
+    <div class="table-responsive mt-3">
+        <table class="table aegis-table align-middle mb-0">
+            <thead>
+                <tr><th>Model</th><th>Status</th><th>Accuracy</th><th>Precision</th><th>Recall</th><th>F1</th><th>ROC-AUC</th><th>PR-AUC</th><th>FPR</th><th>Promotable</th></tr>
+            </thead>
+            <tbody>
+                {% for row in comparison %}
+                    <tr>
+                        <td><a href="{% url 'ml:model_detail' row.model.pk %}">{{ row.model.name }} {{ row.model.version }}</a></td>
+                        <td><span class="badge bg-{{ row.model.status_badge }}-subtle text-{{ row.model.status_badge }}-emphasis">{{ row.model.get_status_display }}</span></td>
+                        <td>{{ row.accuracy|default:"—" }}</td>
+                        <td>{{ row.precision|default:"—" }}</td>
+                        <td>{{ row.recall|default:"—" }}</td>
+                        <td>{{ row.f1|default:"—" }}</td>
+                        <td>{{ row.roc_auc|default:"—" }}</td>
+                        <td>{{ row.pr_auc|default:"—" }}</td>
+                        <td>{{ row.false_positive_rate|default:"—" }}</td>
+                        <td>
+                            {% if row.blocks %}
+                                <span class="text-warning" title="{{ row.blocks|join:'; ' }}"><i class="bi bi-exclamation-triangle"></i> No</span>
+                            {% else %}
+                                <span class="text-success"><i class="bi bi-check-circle"></i> Yes</span>
+                            {% endif %}
+                        </td>
+                    </tr>
+                {% empty %}
+                    <tr><td colspan="10" class="aegis-muted">No models to evaluate yet.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}
