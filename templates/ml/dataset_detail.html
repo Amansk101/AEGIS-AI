@@ -11,7 +11,7 @@
         <div class="aegis-stat"><div class="aegis-stat-label">Total records</div><div class="aegis-stat-value">{{ dataset.stats.total_records|default:0|intcomma }}</div></div>
     </div>
     <div class="col-sm-6 col-lg-3">
-        <div class="aegis-stat aegis-stat-accent is-low"><div class="aegis-stat-label">Trainable</div><div class="aegis-stat-value">{{ dataset.stats.trainable_records|default:0|intcomma }}</div></div>
+        <div class="aegis-stat aegis-stat-accent is-low"><div class="aegis-stat-label">Valid labelled records</div><div class="aegis-stat-value">{{ dataset.stats.trainable_records|default:0|intcomma }}</div></div>
     </div>
     <div class="col-sm-6 col-lg-3">
         <div class="aegis-stat aegis-stat-accent is-medium"><div class="aegis-stat-label">Invalid</div><div class="aegis-stat-value">{{ dataset.stats.invalid_records|default:0|intcomma }}</div></div>
@@ -31,6 +31,7 @@
     <div class="col-lg-6">
         <div class="aegis-card h-100">
             <h2 class="aegis-card-title">Provenance</h2>
+            {% if dataset.is_demo %}<div class="aegis-callout aegis-callout-warning mb-3">Demo dataset: models trained from this data can never be activated in production.</div>{% endif %}
             <dl class="row mb-0 text-small">
                 <dt class="col-4 aegis-muted">Source</dt><dd class="col-8">{{ dataset.source|default:"—" }}</dd>
                 <dt class="col-4 aegis-muted">License</dt><dd class="col-8">{{ dataset.license|default:"—" }}</dd>

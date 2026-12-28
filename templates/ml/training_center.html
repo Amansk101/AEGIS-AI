@@ -115,10 +115,14 @@
                 <li>Minimum recall: <strong>{{ activation_thresholds.min_recall }}</strong></li>
                 <li>Minimum F1: <strong>{{ activation_thresholds.min_f1 }}</strong></li>
                 <li>Maximum false-positive rate: <strong>{{ activation_thresholds.max_false_positive_rate }}</strong></li>
+                <li>Training records: <strong>{{ activation_thresholds.min_training_rows }} minimum</strong></li>
+                <li>Held-out records: <strong>{{ activation_thresholds.min_test_rows }} minimum</strong></li>
+                <li>Held-out examples per class: <strong>{{ activation_thresholds.min_test_samples_per_class }} minimum</strong></li>
+                <li>Dataset examples per class: <strong>{{ activation_thresholds.min_dataset_samples_per_class }} minimum</strong></li>
             </ul>
         </div>
         <div class="aegis-callout aegis-callout-info">
-            Models are trained only on datasets an administrator uploads. User scan submissions are never promoted into training data automatically.
+            Demo datasets are never eligible for production, even with forced activation. Production models require licensed-data provenance and enough independent held-out examples. User scan submissions are never promoted into training data automatically.
         </div>
     </div>
 </div>

@@ -224,7 +224,7 @@ def _group_key(modality: str, content: str) -> str:
 # Scoring helpers
 # --------------------------------------------------------------------------- #
 def positive_scores(pipeline: Pipeline, texts: list[str]) -> np.ndarray:
-    """Return a probability-like positive-class score in [0, 1] for each input."""
+    """Return an uncalibrated positive-class score in [0, 1] for each input."""
     X = np.asarray(texts, dtype=object)
     if hasattr(pipeline, "predict_proba"):
         proba = pipeline.predict_proba(X)
@@ -303,6 +303,10 @@ def train(
     pipeline_probe.fit(X_train, y_train)
 
     metrics = evaluate(pipeline_probe, X_test, y_test, X_train, y_train)
+    metrics["dataset_class_distribution"] = {
+        "benign": int(negatives),
+        "threat": int(positives),
+    }
 
     feature_names: list[str] = []
     try:
@@ -325,6 +329,7 @@ def train(
             "validation_size": validation_size,
             "seed": seed,
             "group_split": modality == Modality.URL,
+            "demo_dataset": bool(dataset.is_demo),
         },
         train_rows=len(X_train),
         test_rows=len(X_test),

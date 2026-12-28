@@ -18,11 +18,10 @@ STRONG_PASSWORD = "AegisStr0ng!Pass"
 NEW_PASSWORD = "AegisNew!Pass99"
 
 
-def register_payload(username: str = "newuser", **overrides):
+def register_payload(email: str = "newuser@example.com", **overrides):
     payload = {
-        "username": username,
-        "email": f"{username}@example.com",
-        "display_name": "New User",
+        "email": email,
+        "full_name": "New User",
         "password1": STRONG_PASSWORD,
         "password2": STRONG_PASSWORD,
         "accept_terms": "on",
@@ -36,13 +35,15 @@ class RegistrationTests(TestCase):
         cache.clear()
 
     def test_get_renders(self):
-        self.assertEqual(self.client.get(reverse("accounts:register")).status_code, 200)
+        response = self.client.get(reverse("accounts:register"))
+        self.assertEqual(response.status_code, 200)
+        self.assertNotContains(response, 'name="username"')
 
     def test_register_creates_account_profile_notification_and_audit(self):
         response = self.client.post(reverse("accounts:register"), register_payload())
         self.assertRedirects(response, reverse("accounts:login"))
 
-        user = User.objects.get(username="newuser")
+        user = User.objects.get(email="newuser@example.com")
         self.assertEqual(user.email, "newuser@example.com")
         profile = Profile.objects.get(user=user)
         self.assertEqual(profile.display_name, "New User")
@@ -55,13 +56,13 @@ class RegistrationTests(TestCase):
         payload.pop("accept_terms")
         response = self.client.post(reverse("accounts:register"), payload)
         self.assertEqual(response.status_code, 200)
-        self.assertFalse(User.objects.filter(username="newuser").exists())
+        self.assertFalse(User.objects.filter(email="newuser@example.com").exists())
 
-    def test_duplicate_username_is_rejected(self):
-        User.objects.create_user(username="newuser", password=STRONG_PASSWORD)
+    def test_duplicate_email_is_rejected(self):
+        User.objects.create_user(username="legacyuser", email="newuser@example.com", password=STRONG_PASSWORD)
         response = self.client.post(reverse("accounts:register"), register_payload())
         self.assertEqual(response.status_code, 200)
-        self.assertEqual(User.objects.filter(username="newuser").count(), 1)
+        self.assertEqual(User.objects.filter(email="newuser@example.com").count(), 1)
 
     def test_authenticated_user_is_redirected_away(self):
         user = User.objects.create_user(username="existing", password=STRONG_PASSWORD)
@@ -73,29 +74,34 @@ class RegistrationTests(TestCase):
 class LoginTests(TestCase):
     def setUp(self):
         cache.clear()
-        self.user = User.objects.create_user(username="signin", password=STRONG_PASSWORD)
+        self.user = User.objects.create_user(username="signin", email="signin@example.com", password=STRONG_PASSWORD)
+
+    def test_login_form_has_email_and_no_username_field(self):
+        response = self.client.get(reverse("accounts:login"))
+        self.assertContains(response, 'name="email"')
+        self.assertNotContains(response, 'name="username"')
 
     def test_successful_login_redirects_and_audits(self):
         response = self.client.post(
-            reverse("accounts:login"), {"username": "signin", "password": STRONG_PASSWORD}
+            reverse("accounts:login"), {"email": "SIGNIN@example.com", "password": STRONG_PASSWORD}
         )
         self.assertRedirects(response, reverse("dashboard:home"))
         self.assertTrue(AuditLog.objects.filter(action=AuditAction.LOGIN_SUCCESS).exists())
 
     def test_failed_login_records_audit_entry(self):
         response = self.client.post(
-            reverse("accounts:login"), {"username": "signin", "password": "wrong-password"}
+            reverse("accounts:login"), {"email": "signin@example.com", "password": "wrong-password"}
         )
         self.assertEqual(response.status_code, 200)
         entry = AuditLog.objects.filter(action=AuditAction.LOGIN_FAILED).first()
         self.assertIsNotNone(entry)
-        self.assertEqual(entry.metadata.get("username_attempted"), "signin")
+        self.assertEqual(entry.metadata.get("email_attempted"), "signin@example.com")
 
     def test_suspended_account_cannot_sign_in(self):
         profile = Profile.objects.get(user=self.user)
         profile.suspend("Terms violation")
         response = self.client.post(
-            reverse("accounts:login"), {"username": "signin", "password": STRONG_PASSWORD}
+            reverse("accounts:login"), {"email": "signin@example.com", "password": STRONG_PASSWORD}
         )
         self.assertEqual(response.status_code, 200)
         self.assertFalse(response.wsgi_request.user.is_authenticated)
@@ -105,14 +111,14 @@ class LoginTests(TestCase):
 class LoginRateLimitTests(TestCase):
     def test_repeated_failures_are_throttled(self):
         cache.clear()
-        User.objects.create_user(username="signin", password=STRONG_PASSWORD)
+        User.objects.create_user(username="signin", email="signin@example.com", password=STRONG_PASSWORD)
         first = self.client.post(
-            reverse("accounts:login"), {"username": "signin", "password": "nope"}
+            reverse("accounts:login"), {"email": "signin@example.com", "password": "nope"}
         )
         self.assertEqual(first.status_code, 200)
 
         second = self.client.post(
-            reverse("accounts:login"), {"username": "signin", "password": "nope"}
+            reverse("accounts:login"), {"email": "signin@example.com", "password": "nope"}
         )
         self.assertEqual(second.status_code, 429)
         self.assertTrue(AuditLog.objects.filter(action=AuditAction.RATE_LIMITED).exists())
@@ -182,31 +188,31 @@ class PasswordChangeTests(TestCase):
 
 class DeleteAccountTests(TestCase):
     def test_wrong_password_is_rejected(self):
-        user = User.objects.create_user(username="deleter", password=STRONG_PASSWORD)
+        user = User.objects.create_user(username="deleter", email="deleter@example.com", password=STRONG_PASSWORD)
         self.client.force_login(user)
         response = self.client.post(
             reverse("accounts:delete_account"),
-            {"confirm_username": "deleter", "password": "wrong"},
+            {"confirm_email": "deleter@example.com", "password": "wrong"},
         )
         self.assertEqual(response.status_code, 200)
         self.assertTrue(User.objects.filter(username="deleter").exists())
 
     def test_wrong_username_is_rejected(self):
-        user = User.objects.create_user(username="deleter", password=STRONG_PASSWORD)
+        user = User.objects.create_user(username="deleter", email="deleter@example.com", password=STRONG_PASSWORD)
         self.client.force_login(user)
         response = self.client.post(
             reverse("accounts:delete_account"),
-            {"confirm_username": "someoneelse", "password": STRONG_PASSWORD},
+            {"confirm_email": "someoneelse@example.com", "password": STRONG_PASSWORD},
         )
         self.assertEqual(response.status_code, 200)
         self.assertTrue(User.objects.filter(username="deleter").exists())
 
     def test_correct_confirmation_deletes_account(self):
-        user = User.objects.create_user(username="deleter", password=STRONG_PASSWORD)
+        user = User.objects.create_user(username="deleter", email="deleter@example.com", password=STRONG_PASSWORD)
         self.client.force_login(user)
         response = self.client.post(
             reverse("accounts:delete_account"),
-            {"confirm_username": "deleter", "password": STRONG_PASSWORD},
+            {"confirm_email": "deleter@example.com", "password": STRONG_PASSWORD},
         )
         self.assertRedirects(response, reverse("core:landing"))
         self.assertFalse(User.objects.filter(username="deleter").exists())

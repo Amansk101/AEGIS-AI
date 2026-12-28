@@ -226,6 +226,9 @@ class Command(BaseCommand):
             version = "v1"
 
             existing = Dataset.objects.filter(name=name, version=version).first()
+            if existing and not existing.is_demo:
+                existing.is_demo = True
+                existing.save(update_fields=["is_demo", "updated_at"])
             if existing and existing.status == DatasetStatus.READY and not options.get("force"):
                 self.stdout.write(f"[skip] {modality}: '{name} {version}' already imported.")
                 continue
@@ -242,7 +245,9 @@ class Command(BaseCommand):
                 known_limitations=(
                     "Very small and not representative. Do not use for production accuracy claims."
                 ),
+                is_demo=True,
             )
+            dataset.is_demo = True
             dataset.status = DatasetStatus.DRAFT
             dataset.save()
 

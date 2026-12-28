@@ -127,6 +127,18 @@
 
     /* -------------------------------------------------- paste / clear / sample */
     doc.addEventListener("click", function (event) {
+        const passwordToggle = event.target.closest("[data-toggle-password]");
+        if (passwordToggle) {
+            const input = passwordToggle.parentElement.querySelector("[data-password-input]");
+            if (input) {
+                const showing = input.type === "text";
+                input.type = showing ? "password" : "text";
+                passwordToggle.setAttribute("aria-label", showing ? "Show password" : "Hide password");
+                passwordToggle.innerHTML = showing ? '<i class="bi bi-eye"></i>' : '<i class="bi bi-eye-slash"></i>';
+            }
+            return;
+        }
+
         const pasteBtn = event.target.closest("[data-paste]");
         if (pasteBtn) {
             const target = doc.querySelector(pasteBtn.getAttribute("data-paste"));
@@ -241,7 +253,7 @@
 
                 ctx.beginPath();
                 ctx.arc(a.x, a.y, a.r, 0, Math.PI * 2);
-                ctx.fillStyle = i % 3 === 0 ? "rgba(139, 92, 246, 0.7)" : "rgba(0, 212, 255, 0.7)";
+                ctx.fillStyle = i % 3 === 0 ? "rgba(255, 129, 120, 0.7)" : "rgba(255, 90, 78, 0.7)";
                 ctx.fill();
 
                 for (let j = i + 1; j < nodes.length; j++) {
@@ -253,7 +265,7 @@
                         ctx.beginPath();
                         ctx.moveTo(a.x, a.y);
                         ctx.lineTo(b.x, b.y);
-                        ctx.strokeStyle = "rgba(59, 130, 246, " + (0.22 * (1 - dist / 130)).toFixed(3) + ")";
+                        ctx.strokeStyle = "rgba(255, 90, 78, " + (0.22 * (1 - dist / 130)).toFixed(3) + ")";
                         ctx.lineWidth = 1;
                         ctx.stroke();
                     }
@@ -303,34 +315,34 @@
     /* ------------------------------------------------------------ chart js */
     window.AegisCharts = {
         palette: {
-            blue: "#3B82F6",
-            cyan: "#00D4FF",
-            ai: "#8B5CF6",
-            violet: "#8B5CF6",
+            blue: "#FF5A4E",
+            cyan: "#FF5A4E",
+            ai: "#FF8178",
+            violet: "#FF8178",
             gold: "#F59E0B",
             success: "#22C55E",
             warning: "#F59E0B",
             high: "#F97316",
             critical: "#EF4444",
-            muted: "#94A3B8"
+            muted: "#B8BDCA"
         },
         baseOptions: function () {
             return {
                 responsive: true,
                 maintainAspectRatio: false,
                 plugins: {
-                    legend: { labels: { color: "#94A3B8", boxWidth: 12, font: { size: 11 } } },
+                    legend: { labels: { color: "#B8BDCA", boxWidth: 12, font: { size: 11 } } },
                     tooltip: {
-                        backgroundColor: "#172033",
-                        borderColor: "#263449",
+                        backgroundColor: "#1B2438",
+                        borderColor: "#354158",
                         borderWidth: 1,
-                        titleColor: "#F8FAFC",
+                        titleColor: "#F4F1EA",
                         bodyColor: "#CBD5E1"
                     }
                 },
                 scales: {
-                    x: { ticks: { color: "#94A3B8", font: { size: 11 } }, grid: { color: "rgba(38, 52, 73, 0.55)" } },
-                    y: { ticks: { color: "#94A3B8", font: { size: 11 } }, grid: { color: "rgba(38, 52, 73, 0.55)" }, beginAtZero: true }
+                    x: { ticks: { color: "#B8BDCA", font: { size: 11 } }, grid: { color: "rgba(74, 88, 114, 0.35)" } },
+                    y: { ticks: { color: "#B8BDCA", font: { size: 11 } }, grid: { color: "rgba(74, 88, 114, 0.35)" }, beginAtZero: true }
                 }
             };
         },

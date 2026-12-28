@@ -192,4 +192,8 @@ DEFAULT_ACTIVATION_THRESHOLDS = {
     "min_recall": 0.60,
     "min_f1": 0.70,
     "max_false_positive_rate": 0.20,
+    "min_training_rows": 800,
+    "min_test_rows": 200,
+    "min_test_samples_per_class": 75,
+    "min_dataset_samples_per_class": 500,
 }

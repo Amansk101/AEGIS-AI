@@ -68,10 +68,12 @@ class AegisLoginView(auth_views.LoginView):
             target_id=form.get_user().pk,
             description="Successful sign-in",
         )
-        return super().form_valid(form)
+        response = super().form_valid(form)
+        self.request.session.set_expiry(60 * 60 * 24 * 14 if form.cleaned_data.get("remember_me") else 0)
+        return response
 
     def form_invalid(self, form):
-        username = (self.request.POST.get("username") or "").strip()[:150]
+        email_attempted = (self.request.POST.get("email") or "").strip().lower()[:254]
         try:
             enforce(self.request, "login", "login_attempt")
         except RateLimitExceeded:
@@ -91,7 +93,7 @@ class AegisLoginView(auth_views.LoginView):
             severity="WARNING",
             target_type="User",
             description="Failed sign-in attempt",
-            metadata={"username_attempted": username},
+            metadata={"email_attempted": email_attempted},
         )
         return super().form_invalid(form)
 

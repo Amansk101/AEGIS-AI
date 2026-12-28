@@ -158,6 +158,7 @@ AUTH_PASSWORD_VALIDATORS = [
 LOGIN_URL = "accounts:login"
 LOGIN_REDIRECT_URL = "dashboard:home"
 LOGOUT_REDIRECT_URL = "core:landing"
+AUTHENTICATION_BACKENDS = ["apps.accounts.backends.EmailBackend"]
 
 # ---------------------------------------------------------------------------
 # Internationalisation
@@ -232,6 +233,10 @@ EMAIL_HOST_PASSWORD = env("EMAIL_HOST_PASSWORD")
 EMAIL_USE_TLS = env_bool("EMAIL_USE_TLS", True)
 DEFAULT_FROM_EMAIL = env("DEFAULT_FROM_EMAIL", "AEGIS AI <no-reply@aegis-ai.local>")
 AEGIS_EMAIL_ENABLED = bool(EMAIL_HOST)
+EMAIL_BACKEND = env(
+    "EMAIL_BACKEND",
+    "django.core.mail.backends.console.EmailBackend" if DEBUG and not EMAIL_HOST else "django.core.mail.backends.smtp.EmailBackend",
+)
 
 # ---------------------------------------------------------------------------
 # AEGIS AI domain configuration
@@ -327,9 +332,13 @@ ML_ACTIVATION_THRESHOLDS = {
     "min_recall": env_float("ML_MIN_RECALL", 0.60),
     "min_f1": env_float("ML_MIN_F1", 0.70),
     "max_false_positive_rate": env_float("ML_MAX_FALSE_POSITIVE_RATE", 0.20),
+    "min_training_rows": env_int("ML_MIN_TRAINING_ROWS", 800),
+    "min_test_rows": env_int("ML_MIN_TEST_ROWS", 200),
+    "min_test_samples_per_class": env_int("ML_MIN_TEST_SAMPLES_PER_CLASS", 75),
+    "min_dataset_samples_per_class": env_int("ML_MIN_DATASET_SAMPLES_PER_CLASS", 500),
 }
 
-# Probability at or above which an ML prediction is surfaced as evidence.
+# Uncalibrated positive-class score at or above which ML evidence is surfaced.
 ML_DECISION_THRESHOLD = env_float("ML_DECISION_THRESHOLD", 0.5)
 
 REST_FRAMEWORK = {

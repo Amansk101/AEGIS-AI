@@ -6,6 +6,15 @@
 {% block topbar_subtitle %}<span class="aegis-muted text-small">{% trans "Your scan activity at a glance" %}</span>{% endblock %}
 
 {% block app_content %}
+<section class="aegis-dashboard-welcome mb-4">
+    <div>
+        <span class="aegis-hero-eyebrow"><i class="bi bi-activity"></i> {% trans "Security overview" %}</span>
+        <h2 class="mb-1 mt-2">{% trans "Welcome back," %} {{ request.user.profile.display }}</h2>
+        <p class="aegis-muted mb-0">{% trans "Your activity and risk signals, in one clear view." %}</p>
+    </div>
+    <a class="btn btn-aegis" href="{% url 'scanner:centre' %}"><i class="bi bi-plus-lg me-2"></i>{% trans "Start a scan" %}</a>
+</section>
+
 <div class="row g-3 mb-4">
     <div class="col-6 col-md-4 col-xl-2">
         <div class="aegis-stat">
@@ -47,6 +56,13 @@
             <div class="aegis-stat-label">{% trans "Needs review" %}</div>
             <div class="aegis-stat-value">{{ review_count|intcomma }}</div>
             <div class="aegis-stat-foot">{% trans "Inconclusive" %}</div>
+        </div>
+    </div>
+    <div class="col-6 col-md-4 col-xl-2">
+        <div class="aegis-stat aegis-stat-accent">
+            <div class="aegis-stat-label">{% trans "Safe URLs" %}</div>
+            <div class="aegis-stat-value">{{ safe_url_count|intcomma }}</div>
+            <div class="aegis-stat-foot">{% trans "Low risk URL scans" %}</div>
         </div>
     </div>
 </div>
@@ -246,7 +262,7 @@ document.addEventListener('DOMContentLoaded', function () {
             datasets: [{
                 data: level.values,
                 backgroundColor: level.colors,
-                borderColor: '#111827',
+                borderColor: '#1B2438',
                 borderWidth: 2
             }]
         },
@@ -261,7 +277,7 @@ document.addEventListener('DOMContentLoaded', function () {
                 label: 'Scans',
                 data: trend.values,
                 borderColor: charts.palette.cyan,
-                backgroundColor: 'rgba(0, 212, 255, 0.16)',
+                backgroundColor: 'rgba(255, 90, 78, 0.16)',
                 fill: true,
                 tension: 0.3,
                 pointRadius: 2

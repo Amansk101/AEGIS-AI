@@ -18,6 +18,7 @@ import tempfile
 import zipfile
 
 from django.contrib.auth import get_user_model
+from django.core.management import call_command
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.test import TestCase, override_settings
 from django.urls import reverse
@@ -162,6 +163,19 @@ def make_model(*, modality=Modality.TEXT, metrics=None, name="demo", version="v1
     """Create a registry entry backed by a real (tiny) artifact on disk."""
     pipeline = Pipeline([("tfidf", TfidfVectorizer()), ("clf", LogisticRegression())])
     pipeline.fit(["benign message here", "urgent scam please pay"], [0, 1])
+    dataset = make_dataset(
+        modality=modality,
+        name=f"fixture-{name}-{version}",
+        pairs=[
+            *((f"ordinary benign fixture record {index}", "BENIGN") for index in range(500)),
+            *((f"fraudulent fixture record {index}", "SCAM") for index in range(500)),
+        ],
+    )
+    dataset.source = "Synthetic unit-test fixture"
+    dataset.license = "Test-only"
+    dataset.labeling_method = "Unit-test labels"
+    dataset.intended_use = "Unit-test only"
+    dataset.save(update_fields=["source", "license", "labeling_method", "intended_use"])
     model = MLModel.objects.create(
         name=name,
         modality=modality,
@@ -170,6 +184,9 @@ def make_model(*, modality=Modality.TEXT, metrics=None, name="demo", version="v1
         status=status,
         metrics=metrics or {},
         labels=["benign", "threat"],
+        dataset=dataset,
+        training_rows=800,
+        test_rows=200,
     )
     registry.save_artifact(model, pipeline)
     return model
@@ -430,7 +447,7 @@ class ExtendedModalityTests(MLTestBase):
         scores = inference.positive_scores(pipeline, ["http://secure-hdfc-alerts.top/verify.php"])
         self.assertEqual(len(scores), 1)
 
-    def test_inference_uses_new_modality_model(self):
+    def test_small_new_modality_candidate_is_not_activated(self):
         dataset = make_dataset(modality=Modality.VOICE, pairs=VOICE_PAIRS, name="voice-infer")
         job = services.run_training(
             dataset=dataset,
@@ -438,16 +455,10 @@ class ExtendedModalityTests(MLTestBase):
             hyperparameters={"n_estimators": 20},
         )
         model = job.model
-        model.metrics = PASSING_METRICS
-        model.save(update_fields=["metrics"])
-        registry.activate_model(model)
-        self.assertTrue(inference.is_ready(Modality.VOICE))
-        prediction = inference.predict(
-            Modality.VOICE,
-            ["This is the police. Transfer the money immediately or you will be arrested. Do not tell anyone."],
-        )
-        self.assertTrue(prediction.available)
-        self.assertEqual(prediction.modality, Modality.VOICE)
+        self.assertTrue(registry.activation_blocks(model))
+        with self.assertRaises(registry.RegistryError):
+            registry.activate_model(model)
+        self.assertFalse(inference.is_ready(Modality.VOICE))
 
 
 class MlRouteResolutionTests(MLTestBase):
@@ -514,7 +525,14 @@ class RegistryTests(MLTestBase):
 # --------------------------------------------------------------------------- #
 # Activation, versioning & rollback
 # --------------------------------------------------------------------------- #
-PASSING_METRICS = {"accuracy": 0.95, "precision": 0.9, "recall": 0.85, "f1": 0.87, "false_positive_rate": 0.05}
+PASSING_METRICS = {
+    "accuracy": 0.95,
+    "precision": 0.9,
+    "recall": 0.85,
+    "f1": 0.87,
+    "false_positive_rate": 0.05,
+    "support": {"test": 200, "test_threat": 100, "test_benign": 100},
+}
 FAILING_METRICS = {"accuracy": 0.6, "precision": 0.3, "recall": 0.2, "f1": 0.24, "false_positive_rate": 0.5}
 
 
@@ -531,6 +549,24 @@ class DeploymentTests(MLTestBase):
         registry.activate_model(model)
         model.refresh_from_db()
         self.assertEqual(model.status, ModelStatus.ACTIVE)
+
+    def test_demo_dataset_cannot_be_activated_even_with_force(self):
+        model = make_model(metrics=PASSING_METRICS)
+        model.dataset.is_demo = True
+        model.dataset.save(update_fields=["is_demo"])
+        self.assertTrue(any("Demo/smoke-test" in block for block in registry.activation_blocks(model)))
+        with self.assertRaisesRegex(registry.RegistryError, "non-bypassable"):
+            registry.activate_model(model, force=True)
+
+    def test_small_or_one_sided_test_set_cannot_be_forced_live(self):
+        model = make_model(
+            metrics={
+                **PASSING_METRICS,
+                "support": {"test": 199, "test_threat": 99, "test_benign": 100},
+            }
+        )
+        with self.assertRaisesRegex(registry.RegistryError, "non-bypassable"):
+            registry.activate_model(model, force=True)
 
     def test_only_one_active_model_per_modality(self):
         first = make_model(name="m", version="v1", metrics=PASSING_METRICS, status=ModelStatus.ACTIVE)
@@ -565,6 +601,21 @@ class DeploymentTests(MLTestBase):
         self.assertIsNone(registry.active_model(Modality.TEXT))
 
 
+class DeployTrainingCommandTests(MLTestBase):
+    def test_deploy_command_never_trains_demo_data_and_retires_demo_artifacts(self):
+        model = make_model(metrics=PASSING_METRICS, status=ModelStatus.ACTIVE)
+        model.dataset.is_demo = True
+        model.dataset.save(update_fields=["is_demo"])
+        output = io.StringIO()
+
+        call_command("train_all_models", "--activate", stdout=output)
+
+        model.refresh_from_db()
+        self.assertEqual(model.status, ModelStatus.RETIRED)
+        self.assertIn("no READY, non-demo production dataset", output.getvalue())
+        self.assertFalse(MLModel.objects.filter(status=ModelStatus.ACTIVE).exists())
+
+
 # --------------------------------------------------------------------------- #
 # Inference & risk-engine integration
 # --------------------------------------------------------------------------- #
@@ -590,6 +641,16 @@ class InferenceTests(MLTestBase):
         self.assertEqual(evidence[0].source, EvidenceSource.ML_MODEL)
         self.assertIn("text-model", metadata["ml_prediction"]["model"])
         self.assertFalse(limitations)
+
+    def test_demo_model_is_never_used_even_if_legacy_status_is_active(self):
+        model = make_model(metrics=PASSING_METRICS, status=ModelStatus.ACTIVE)
+        model.dataset.is_demo = True
+        model.dataset.save(update_fields=["is_demo"])
+
+        self.assertFalse(inference.is_ready(Modality.TEXT))
+        prediction = inference.predict(Modality.TEXT, ["urgent payment request"])
+        self.assertFalse(prediction.available)
+        self.assertIn("Demo/smoke-test", prediction.reason)
 
     def test_missing_artifact_is_reported_not_guessed(self):
         model = make_model(metrics=PASSING_METRICS, status=ModelStatus.ACTIVE)

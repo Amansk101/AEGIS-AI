@@ -27,6 +27,9 @@ from apps.audit.services import log_action
 
 from .constants import (
     DEFAULT_ACTIVATION_THRESHOLDS,
+    THREAT_LABELS,
+    DatasetLabel,
+    DatasetStatus,
     Modality,
     ModelStatus,
     TrainingStatus,
@@ -194,14 +197,73 @@ def activation_thresholds() -> dict:
     return {**DEFAULT_ACTIVATION_THRESHOLDS, **configured}
 
 
+def activation_quality_blocks(model: MLModel) -> list[str]:
+    """Return non-bypassable data, provenance, and evaluation-support blocks."""
+    thresholds = activation_thresholds()
+    blocks: list[str] = []
+    dataset = model.dataset
+
+    if not artifact_available(model):
+        blocks.append("The model artifact is missing or failed its integrity check.")
+    if dataset is None:
+        blocks.append("The model has no recorded source dataset.")
+        return blocks
+    if dataset.is_demo:
+        blocks.append("Demo/smoke-test datasets can never back a production model.")
+    if dataset.is_archived or dataset.status != DatasetStatus.READY:
+        blocks.append("The source dataset is archived or is no longer READY.")
+    for field, label in (
+        ("source", "source"),
+        ("license", "license"),
+        ("labeling_method", "labeling method"),
+        ("intended_use", "intended use"),
+    ):
+        if not getattr(dataset, field, "").strip():
+            blocks.append(f"The dataset is missing provenance: {label}.")
+
+    distribution = (dataset.stats or {}).get("class_distribution", {})
+    benign = int(distribution.get(DatasetLabel.BENIGN, 0) or 0)
+    threat = sum(int(distribution.get(label, 0) or 0) for label in THREAT_LABELS)
+    min_class_rows = int(thresholds["min_dataset_samples_per_class"])
+    if benign < min_class_rows or threat < min_class_rows:
+        blocks.append(
+            f"The dataset needs at least {min_class_rows} unique samples in each class "
+            f"(found {benign} benign / {threat} threat)."
+        )
+
+    min_training_rows = int(thresholds["min_training_rows"])
+    if model.training_rows < min_training_rows:
+        blocks.append(
+            f"The training split needs at least {min_training_rows} records "
+            f"(found {model.training_rows})."
+        )
+
+    metrics = model.metrics or {}
+    support = metrics.get("support") or {}
+    min_test_rows = int(thresholds["min_test_rows"])
+    test_rows = int(support.get("test", model.test_rows) or 0)
+    if test_rows < min_test_rows:
+        blocks.append(
+            f"The independent test split needs at least {min_test_rows} records "
+            f"(found {test_rows})."
+        )
+
+    min_class_test = int(thresholds["min_test_samples_per_class"])
+    test_benign = int(support.get("test_benign", 0) or 0)
+    test_threat = int(support.get("test_threat", 0) or 0)
+    if test_benign < min_class_test or test_threat < min_class_test:
+        blocks.append(
+            f"The held-out test split needs at least {min_class_test} examples per class "
+            f"(found {test_benign} benign / {test_threat} threat)."
+        )
+    return blocks
+
+
 def activation_blocks(model: MLModel) -> list[str]:
     """Return the list of thresholds the model currently fails (empty = pass)."""
     thresholds = activation_thresholds()
     metrics = model.metrics or {}
-    blocks: list[str] = []
-
-    if not artifact_available(model):
-        blocks.append("The model artifact is missing or failed its integrity check.")
+    blocks: list[str] = activation_quality_blocks(model)
 
     def value(key):
         raw = metrics.get(key)
@@ -246,6 +308,12 @@ def active_model(modality: str) -> MLModel | None:
 def activate_model(model: MLModel, *, actor=None, force: bool = False) -> MLModel:
     """Promote ``model`` to production, demoting the current active model."""
     blocks = activation_blocks(model)
+    quality_blocks = activation_quality_blocks(model)
+    if quality_blocks:
+        raise RegistryError(
+            "Model does not meet non-bypassable production quality requirements: "
+            + "; ".join(quality_blocks)
+        )
     if blocks and not force:
         raise RegistryError("Model does not meet activation thresholds: " + "; ".join(blocks))
 
@@ -295,37 +363,25 @@ def deactivate_model(model: MLModel, *, actor=None) -> MLModel:
 
 
 def rollback_target(modality: str) -> MLModel | None:
-    """The most recently trained, non-failed model that is not currently active."""
-    return (
+    """The newest non-active model that still meets production requirements."""
+    candidates = (
         MLModel.objects.filter(modality=modality)
-        .exclude(status=ModelStatus.FAILED)
-        .exclude(status=ModelStatus.ACTIVE)
+        .exclude(status__in=[ModelStatus.FAILED, ModelStatus.ACTIVE])
         .order_by("-trained_at", "-created_at")
-        .first()
     )
+    return next((model for model in candidates if not activation_blocks(model)), None)
 
 
 @transaction.atomic
 def rollback_model(modality: str, *, actor=None) -> MLModel:
-    """Roll production back to the previous good model for ``modality``."""
+    candidate = rollback_target(modality)
+    if candidate is None:
+        raise RegistryError(f"No production-ready previous model is available for {modality}.")
+
     current = active_model(modality)
     if current:
         current.status = ModelStatus.RETIRED
         current.save(update_fields=["status"])
-
-    candidate = (
-        MLModel.objects.filter(modality=modality)
-        .exclude(status=ModelStatus.FAILED)
-        .exclude(pk=getattr(current, "pk", None))
-        .order_by("-trained_at", "-created_at")
-        .first()
-    )
-    if candidate is None:
-        raise RegistryError(f"No previous model is available to roll back to for {modality}.")
-    if not artifact_available(candidate):
-        raise RegistryError(
-            f"The rollback candidate {candidate.name} {candidate.version} failed its integrity check."
-        )
 
     candidate.status = ModelStatus.ACTIVE
     candidate.save(update_fields=["status"])

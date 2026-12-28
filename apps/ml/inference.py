@@ -27,7 +27,7 @@ from .training import positive_scores
 
 logger = logging.getLogger("aegis.ml.inference")
 
-#: A threat probability at or above this is surfaced as ML evidence.
+#: A model score at or above this is surfaced as ML evidence.
 DECISION_THRESHOLD = float(getattr(settings, "ML_DECISION_THRESHOLD", 0.5))
 
 # Quick mapping from scanner scan types onto a model modality.
@@ -49,6 +49,8 @@ class Prediction:
     available: bool
     reason: str = ""
     label: str = ""
+    # Kept for metadata compatibility; this is an uncalibrated classifier score,
+    # not a statistically calibrated probability.
     threat_probability: float = 0.0
     model_name: str = ""
     model_version: str = ""
@@ -67,6 +69,7 @@ class Prediction:
             "available": self.available,
             "reason": self.reason,
             "label": self.label,
+            "threat_score": round(self.threat_probability, 4),
             "threat_probability": round(self.threat_probability, 4),
             "model": self.model_label,
             "model_type": self.model_type,
@@ -83,7 +86,7 @@ class Prediction:
 # --------------------------------------------------------------------------- #
 def is_ready(modality: str) -> bool:
     model = registry.active_model(modality)
-    return bool(model and registry.artifact_available(model))
+    return bool(model and not registry.activation_quality_blocks(model))
 
 
 def active_summary() -> list[dict]:
@@ -91,12 +94,14 @@ def active_summary() -> list[dict]:
     summary = []
     for modality in Modality.values:
         model = registry.active_model(modality)
+        blocks = registry.activation_quality_blocks(model) if model else []
         summary.append(
             {
                 "modality": modality,
                 "label": str(dict(Modality.choices)[modality]),
                 "model": model,
-                "available": bool(model and registry.artifact_available(model)),
+                "available": bool(model and not blocks),
+                "unavailable_reason": "; ".join(blocks),
             }
         )
     return summary
@@ -121,6 +126,20 @@ def predict(modality: str, samples: list[str]) -> Prediction:
                 f"No trained {modality.lower()} model is currently active, so no machine-learning "
                 "evidence was produced. Deterministic rules were used."
             ),
+        )
+    quality_blocks = registry.activation_quality_blocks(model)
+    if quality_blocks:
+        return Prediction(
+            modality=modality,
+            available=False,
+            reason=(
+                f"The active {modality.lower()} model is not eligible for production inference: "
+                + "; ".join(quality_blocks)
+            ),
+            model_name=model.name,
+            model_version=model.version,
+            model_type=model.model_type,
+            metrics=dict(model.metrics or {}),
         )
     if not registry.artifact_available(model):
         return Prediction(
@@ -173,10 +192,10 @@ _THREAT_CATEGORY = {
 }
 
 
-def _severity_for(probability: float) -> str:
-    if probability >= 0.90:
+def _severity_for(score: float) -> str:
+    if score >= 0.90:
         return "HIGH"
-    if probability >= 0.75:
+    if score >= 0.75:
         return "MEDIUM"
     return "LOW"
 
@@ -188,10 +207,10 @@ def evidence_from_prediction(prediction: Prediction) -> list[Evidence]:
 
     key = f"ml:{prediction.modality.lower()}:{prediction.label}"
     model_label = prediction.model_label
-    probability = prediction.threat_probability
+    score = prediction.threat_probability
 
     if prediction.label == "threat":
-        severity = _severity_for(probability)
+        severity = _severity_for(score)
         return [
             Evidence.of(
                 key=key,
@@ -199,12 +218,13 @@ def evidence_from_prediction(prediction: Prediction) -> list[Evidence]:
                 label=f"{prediction.modality.title()} model flagged this as a threat",
                 description=(
                     f"The active {prediction.modality.lower()} machine-learning model "
-                    f"({model_label}) estimated a {probability * 100:.0f}% likelihood of fraud. "
+                    f"({model_label}) produced a threat score of {score * 100:.0f}/100. "
+                    "This score is not a calibrated probability. "
                     "This is statistical evidence and is weighed by the risk engine alongside the "
                     "deterministic rules — it does not, on its own, decide the verdict."
                 ),
                 severity=severity,
-                confidence=probability,
+                confidence=0.5,
                 source=EvidenceSource.ML_MODEL,
             )
         ]
@@ -217,11 +237,11 @@ def evidence_from_prediction(prediction: Prediction) -> list[Evidence]:
             label=f"{prediction.modality.title()} model found no fraud pattern",
             description=(
                 f"The active {prediction.modality.lower()} machine-learning model ({model_label}) "
-                f"estimated only a {probability * 100:.0f}% likelihood of fraud. This is not a "
-                "guarantee of safety."
+                f"produced a threat score of {score * 100:.0f}/100. This uncalibrated score is "
+                "not a probability and is not a guarantee of safety."
             ),
             severity="INFO",
-            confidence=1.0 - probability,
+            confidence=0.5,
             source=EvidenceSource.ML_MODEL,
         )
     ]

@@ -46,6 +46,10 @@ class Dataset(models.Model):
     labeling_method = models.CharField(max_length=240, blank=True)
     intended_use = models.CharField(max_length=240, blank=True)
     known_limitations = models.TextField(blank=True)
+    is_demo = models.BooleanField(
+        default=False,
+        help_text="Demo or smoke-test data can train candidates but can never back a production model.",
+    )
 
     status = models.CharField(
         max_length=12, choices=DatasetStatus.choices, default=DatasetStatus.DRAFT, db_index=True

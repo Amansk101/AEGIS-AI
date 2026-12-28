@@ -192,24 +192,20 @@ These are not defects — they are items that require a decision or an environme
 - **`collectstatic` not yet run locally.** `STATIC_ROOT` (`staticfiles/`) is empty until
   `manage.py collectstatic` is run; this is expected in development (`DEBUG=True` serves
   from `STATICFILES_DIRS`).
-- **ML models are trained on the curated starter corpus, not a licensed production
-  dataset.** Verified state after `seed_ml_dataset` + `train_all_models --activate`:
-  all eight modalities train with `scikit-learn` and write checksummed artifacts.
-  `TEXT` (`text-tfidf_logreg v4`), `URL` (`url-random_forest v4`),
-  `IMAGE` (`image-random_forest v1`), `VOICE` (`voice-random_forest v1`) and
-  `MULTIMODAL` (`multimodal-random_forest v1`) cleared the thresholds and are
-  `ACTIVE`; the `URL` scan path was confirmed end-to-end (a scan of
-  `https://paypal-login-verify.example/login` produced a real `ml` evidence item:
-  `threat` @ 0.72). `UPI` (`upi-random_forest v4`), `QR` (`qr-random_forest v1`)
-  and `FILE` (`file-random_forest v1`) train but stay `CANDIDATE` — their tiny
-  starter corpora (8–10 records) reach perfect training accuracy yet miss on the
-  1–2 held-out samples, so they are **not** force-activated and the affected
-  scanners fall back to deterministic rules with a clear "no trained model"
-  notice and no fake AI confidence. Train on real, licensed data (see
-  `AI_TRAINING_GUIDE.md` §4) before relying on ML evidence in production.
-- **ML artifacts need a persistent disk on Render.** The default `render.yaml` uses an
-  ephemeral filesystem, so trained models are lost on redeploy. Point `ML_ARTIFACT_DIR`
-  at a persistent disk mount for any instance that trains or serves models.
+- **The bundled ML corpora are demo-only.** Earlier smoke tests trained all eight
+  pipelines on 6–20 hand-authored examples each; several appeared to clear metric
+  thresholds despite having only one or two held-out examples. Those metrics are
+  not production evidence. Demo datasets are now explicitly marked and can never
+  be activated, including through the force path.
+- **Production model promotion now requires sufficient data and independent
+  evaluation:** licensed/source/labeling/intended-use provenance, at least 500
+  unique examples per class, 800 training records, 200 held-out records and at
+  least 75 held-out samples per class, as well as precision/recall/F1/FPR gates.
+  Render only retrains from non-demo, staff-uploaded datasets in the database;
+  without a qualifying dataset each modality honestly uses deterministic rules.
+- **Render artifacts are ephemeral.** Build-time training recreates eligible
+  artifacts for each release from parsed database records. Models trained on the
+  running instance do not survive a new deploy unless a persistent disk is configured.
 
 ## Blocked
 

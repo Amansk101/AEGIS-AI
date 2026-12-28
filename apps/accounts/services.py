@@ -24,7 +24,7 @@ def create_user_account(form, request=None):
     user.save()
 
     profile = profile_for(user)
-    profile.display_name = (form.cleaned_data.get("display_name") or "").strip() or user.get_username()
+    profile.display_name = (form.cleaned_data.get("full_name") or "").strip() or user.email
     profile.accepted_terms_at = timezone.now()
     profile.save(update_fields=["display_name", "accepted_terms_at", "updated_at"])
 

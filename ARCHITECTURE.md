@@ -267,11 +267,12 @@ QR → `URL` → `TEXT`) when the primary model is not deployed.
 ### 6.2 Evidence, not verdicts
 
 An active model contributes exactly one `Evidence` item with source `ML_MODEL`
-(severity scaled from the threat probability, model name + version recorded). It
-is weighed alongside every deterministic signal; the central engine still owns the
-verdict. When no model is active for a modality, `inference.analyse()` returns no
-evidence and a clear reason, so the scanner falls back to deterministic rules and
-never shows a fabricated AI confidence.
+(severity scaled from an uncalibrated classifier score, model name + version
+recorded). Its evidence confidence is neutral; it is weighed alongside every
+deterministic signal, and the central engine still owns the verdict. When no
+eligible model is active for a modality, `inference.analyse()` returns no evidence
+and a clear reason, so the scanner falls back to deterministic rules and never
+shows a fabricated AI confidence.
 
 ### 6.3 Leak-free training
 
@@ -287,6 +288,12 @@ Trained pipelines are serialised to `ML_ARTIFACT_DIR` (outside `MEDIA_ROOT`,
 git-ignored), checksummed with SHA-256, and integrity-verified before every load.
 Promotion to `ACTIVE` is gated on real evaluation thresholds, only one model per
 modality may be active, and activation/deactivation/rollback are audit-logged.
+In addition, demo datasets are permanently ineligible for production, even under
+forced activation. Production models require recorded source, license, labeling
+method and intended use, at least 500 unique records per class, 800 training
+records, and a 200-record independent test split with at least 75 examples from
+each class. The deploy command rebuilds artifacts only from eligible staff-
+uploaded datasets; bundled smoke-test data is never served as a production model.
 
 ## 7. Threat intelligence (`apps/intelligence/`)
 

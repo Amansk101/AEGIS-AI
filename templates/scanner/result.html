@@ -172,20 +172,20 @@
                 <strong>{{ ml_prediction.label }}</strong>
             </div>
             <div class="col-sm-6 col-md-3">
-                <span class="aegis-muted d-block">{% trans "Threat likelihood" %}</span>
-                <strong>{% widthratio ml_prediction.threat_probability 1 100 %}%</strong>
+                <span class="aegis-muted d-block">{% trans "Model threat score" %}</span>
+                <strong>{% widthratio ml_prediction.threat_score 1 100 %}/100</strong>
             </div>
             <div class="col-sm-6 col-md-3">
-                <span class="aegis-muted d-block">{% trans "Trusted accuracy" %}</span>
+                <span class="aegis-muted d-block">{% trans "Held-out accuracy" %}</span>
                 <strong>{% widthratio ml_prediction.metrics.accuracy 1 100 %}%</strong>
             </div>
             <div class="col-sm-6 col-md-3">
-                <span class="aegis-muted d-block">{% trans "Trusted F1" %}</span>
+                <span class="aegis-muted d-block">{% trans "Held-out F1" %}</span>
                 <strong>{% widthratio ml_prediction.metrics.f1 1 100 %}%</strong>
             </div>
         </div>
         <p class="aegis-muted text-small mb-0">
-            {% trans "This is one piece of statistical evidence produced by a trained model. It is weighed by the deterministic risk engine alongside every other signal — it does not decide the verdict on its own." %}
+            {% trans "The model score is not a calibrated probability. It is one supporting signal weighed by the deterministic risk engine alongside independent evidence; it does not decide the verdict on its own." %}
         </p>
     {% else %}
         {% trans "No trained machine-learning model was available for this scan; the verdict was produced by the deterministic rules alone." as ml_fallback_reason %}

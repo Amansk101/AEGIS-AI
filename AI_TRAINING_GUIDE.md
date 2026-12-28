@@ -353,7 +353,7 @@ Relevant environment variables (see `.env.example` / `config/settings.py`):
 | `ML_MAX_DATASET_BYTES`     | Max upload size in bytes (default 50 MB)             |
 | `ML_MAX_DATASET_RECORDS`   | Max records parsed from one dataset                  |
 | `ML_MAX_RECORD_LENGTH`     | Max characters per record                            |
-| `ML_DECISION_THRESHOLD`    | Probability at/above which ML evidence is raised     |
+| `ML_DECISION_THRESHOLD`    | Uncalibrated model score at/above which ML evidence is raised |
 | `ML_MIN_*` / `ML_MAX_FALSE_POSITIVE_RATE` | Activation thresholds                  |
 
 ---
@@ -389,12 +389,17 @@ gracefully when its primary model is not trained:
 Then, for the chosen modality:
 
 - **Model active + artifact valid** → one `ML_MODEL` evidence item (a threat
-  prediction is `LOW`/`MEDIUM`/`HIGH` by probability; a benign prediction is
+  prediction is `LOW`/`MEDIUM`/`HIGH` by uncalibrated model score; a benign prediction is
   `INFO`), plus `ml_prediction` metadata surfaced in the result page's ML panel.
 - **No active model** → no ML evidence; the result page states plainly that no
   trained model was available and that deterministic rules were used. No
   fabricated "AI confidence" is ever shown.
 - **Active model fails to execute** → recorded as a limitation, rules proceed.
+
+The displayed model output is a classifier score, not a calibrated probability.
+ML evidence uses a neutral evidence-confidence value; the central risk engine
+still requires independent rules or other corroborating signals for a stronger
+assessment.
 
 ---
 
@@ -408,8 +413,8 @@ Then, for the chosen modality:
 
 # Full pipeline smoke test
 .\.venv\Scripts\python.exe manage.py seed_ml_dataset --force
-.\.venv\Scripts\python.exe manage.py train_all_models
-.\.venv\Scripts\python.exe manage.py train_text_model --dataset-id 1 --activate
+.\.venv\Scripts\python.exe manage.py train_text_model --dataset-id 1
+# The demo model is expected to remain CANDIDATE and must not be activated.
 
 # ML subsystem test suite (real training, no mocks)
 .\.venv\Scripts\python.exe manage.py test apps.ml -v 2
@@ -461,26 +466,22 @@ These three words mean different things and are never conflated:
 - **Deployed** — a trained model is `ACTIVE` **and** its artifact passes the
   SHA-256 integrity check, so the scanner actually uses it for evidence.
 
-Current verified state (after `seed_ml_dataset` + `train_all_models --activate`):
+The bundled datasets are all `is_demo=True`. They can verify that feature
+extraction, fitting, serialization and inference work, but **cannot be activated
+in production**, even through the superuser force path. A successful smoke test
+therefore proves the pipeline runs; it does not prove a modality has a useful
+model.
 
-| Modality | Implemented | Trained | Deployed (`ACTIVE`) | Notes |
-| -------- | ----------- | ------- | ------------------- | ----- |
-| `TEXT` (SMS / email / chat) | ✅ | ✅ `text-tfidf_logreg v4` | ✅ | Serves `MESSAGE` scans. |
-| `URL` phishing | ✅ | ✅ `url-random_forest v4` | ✅ | Serves `URL` scans (verified end-to-end). |
-| `UPI` fraud | ✅ | ✅ `upi-random_forest v4` | ❌ `CANDIDATE` | Starter corpus too small to clear the activation thresholds; `/scanner/upi/` falls back to rules with an explicit "no trained model" notice. |
-| `IMAGE` (screenshot, OCR-text) | ✅ | ✅ `image-random_forest v1` | ✅ | Serves `SCREENSHOT` scans; falls back to the `TEXT` model when not deployed. |
-| `QR` (decoded payload) | ✅ | ✅ `qr-random_forest v1` | ❌ `CANDIDATE` | Serves `QR` scans; falls back to `URL` → `TEXT`. Small starter corpus did not clear thresholds. |
-| `VOICE` (transcript) | ✅ | ✅ `voice-random_forest v1` | ✅ | Serves `VOICE` scans; falls back to the `TEXT` model when not deployed. |
-| `FILE` (malicious metadata) | ✅ | ✅ `file-random_forest v1` | ❌ `CANDIDATE` | Trains on JSON metadata; not yet wired to a scanner (no file-scan entry point). Small starter corpus did not clear thresholds. |
-| `MULTIMODAL` (fusion) | ✅ | ✅ `multimodal-random_forest v1` | ✅ | Trains on per-modality score vectors; advisory evidence only, not yet wired to a scanner. |
+Production activation requires a staff-uploaded non-demo dataset with source,
+license, labeling method and intended use recorded. It also requires at least
+500 unique benign and 500 unique threat examples in the dataset, 800 records in
+the training split, 200 independent held-out records, at least 75 examples of
+each class in that held-out split, plus all precision/recall/F1/false-positive
+thresholds. Insufficient data stays `CANDIDATE`; force activation cannot bypass
+these data-quality and test-support gates.
 
-> **Deployment is gated on real metrics.** A model that does not clear the
-> activation thresholds stays `CANDIDATE` and is **not** served. On the tiny
-> curated corpus several modalities (UPI, QR, FILE) reach perfect *training*
-> accuracy but miss on the 1–2 held-out samples, so they are honestly reported as
-> candidates. Nothing is force-activated to inflate the "deployed" column.
-
-The `TEXT`, `URL` and `UPI` models above are trained on the **curated
-smoke-test corpus**, not a licensed production dataset; their metrics are real
-but not representative. Re-train on real, licensed data (§4) before relying on
-ML evidence in production.
+On Render, `train_all_models --activate` skips demo data and trains only from
+eligible staff-uploaded datasets whose parsed records are stored in the
+database. Artifacts are rebuilt during deploy because the free service has
+ephemeral storage. Until a qualifying dataset exists for a modality, its scan
+uses deterministic rules and reports that no eligible model was available.

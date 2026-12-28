@@ -34,7 +34,7 @@
     <div class="col-lg-5">
         <div class="aegis-card">
             <h2 class="aegis-card-title">Account summary</h2>
-            <div class="aegis-signal-row"><span class="aegis-muted">Username</span><span class="aegis-mono">{{ user.get_username }}</span></div>
+            <div class="aegis-signal-row"><span class="aegis-muted">Email address</span><span class="aegis-mono">{{ user.email }}</span></div>
             <div class="aegis-signal-row"><span class="aegis-muted">Role</span><span>{% if user.is_staff %}Administrator{% else %}Member{% endif %}</span></div>
             <div class="aegis-signal-row"><span class="aegis-muted">Scans recorded</span><span>{{ scan_count }}</span></div>
             <div class="aegis-signal-row"><span class="aegis-muted">Joined</span><span>{{ user.date_joined|date:"d M Y" }}</span></div>

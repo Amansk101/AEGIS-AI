@@ -2,12 +2,31 @@
 
 from django.core.management.base import BaseCommand
 
-from apps.ml import services
-from apps.ml.constants import DEFAULT_MODEL_TYPE, IMPLEMENTED_MODALITIES, DatasetStatus, Modality
-from apps.ml.models import Dataset
+from apps.ml import registry, services
+from apps.ml.constants import (
+    DEFAULT_MODEL_TYPE,
+    IMPLEMENTED_MODALITIES,
+    DatasetLabel,
+    DatasetStatus,
+    ModelStatus,
+    Modality,
+    THREAT_LABELS,
+)
+from apps.ml.models import Dataset, MLModel
 from apps.ml.training import TrainingError
 
 from ._common import parse_params
+
+
+def _dataset_rank(dataset):
+    distribution = (dataset.stats or {}).get("class_distribution", {})
+    benign = int(distribution.get(DatasetLabel.BENIGN, 0) or 0)
+    threat = sum(int(distribution.get(label, 0) or 0) for label in THREAT_LABELS)
+    return (
+        min(benign, threat),
+        int((dataset.stats or {}).get("trainable_records", 0) or 0),
+        dataset.created_at,
+    )
 
 
 class Command(BaseCommand):
@@ -24,16 +43,41 @@ class Command(BaseCommand):
         trained = 0
         skipped = 0
 
+        # Render's build filesystem is fresh on each deploy. Retire any registry
+        # entry whose artifact will not be present in this release.
+        for active in MLModel.objects.filter(status=ModelStatus.ACTIVE).select_related("dataset"):
+            if (
+                (active.dataset_id and active.dataset.is_demo)
+                or not registry.artifact_available(active)
+            ):
+                active.status = ModelStatus.RETIRED
+                active.save(update_fields=["status"])
+                self.stdout.write(
+                    self.style.WARNING(
+                        f"[retire] {active.modality}: old model artifact is unavailable "
+                        "or came from a demo dataset."
+                    )
+                )
+
         for modality in Modality.values:
             if modality not in IMPLEMENTED_MODALITIES:
                 continue
-            dataset = (
-                Dataset.objects.filter(modality=modality, status=DatasetStatus.READY)
-                .order_by("-created_at")
-                .first()
+            eligible_datasets = list(
+                Dataset.objects.filter(
+                    modality=modality,
+                    status=DatasetStatus.READY,
+                    is_demo=False,
+                    is_archived=False,
+                )
             )
+            dataset = max(eligible_datasets, key=_dataset_rank, default=None)
             if dataset is None:
-                self.stdout.write(self.style.WARNING(f"[skip] {modality}: no READY dataset."))
+                self.stdout.write(
+                    self.style.WARNING(
+                        f"[skip] {modality}: no READY, non-demo production dataset. "
+                        "Upload licensed, labelled data to train this modality."
+                    )
+                )
                 skipped += 1
                 continue
 

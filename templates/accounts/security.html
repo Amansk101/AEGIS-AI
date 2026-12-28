@@ -63,7 +63,7 @@
 
         <div class="aegis-card mt-4">
             <h2 class="aegis-card-title">Session</h2>
-            <div class="aegis-signal-row"><span class="aegis-muted">Signed in as</span><span class="aegis-mono">{{ user.get_username }}</span></div>
+            <div class="aegis-signal-row"><span class="aegis-muted">Signed in as</span><span class="aegis-mono">{{ user.email }}</span></div>
             <div class="aegis-signal-row"><span class="aegis-muted">Session expires</span><span>{{ request.session.get_expiry_age|default:"—" }} s after last request</span></div>
             <form method="post" action="{% url 'accounts:logout' %}" class="mt-3">
                 {% csrf_token %}

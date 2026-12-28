@@ -42,7 +42,10 @@
                                     <div class="aegis-muted text-small aegis-mono">{{ dataset.version }}</div>
                                 </td>
                                 <td>{{ dataset.get_modality_display }}</td>
-                                <td>{{ dataset.stats.trainable_records|default:0|intcomma }} trainable</td>
+                                <td>
+                                    {{ dataset.stats.trainable_records|default:0|intcomma }} valid records
+                                    {% if dataset.is_demo %}<span class="badge bg-warning-subtle text-warning-emphasis">demo only</span>{% endif %}
+                                </td>
                                 <td><span class="badge bg-{{ dataset.status_badge }}-subtle text-{{ dataset.status_badge }}-emphasis">{{ dataset.get_status_display }}</span></td>
                                 <td>{{ dataset.model_count }}</td>
                             </tr>

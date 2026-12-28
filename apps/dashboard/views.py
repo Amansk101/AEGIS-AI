@@ -112,6 +112,11 @@ def home(request):
     high_only_count = level_counts.get(RiskLevel.HIGH, 0)
     critical_count = level_counts.get(RiskLevel.CRITICAL, 0)
     high_risk = high_only_count + critical_count
+    safe_urls = ScanResult.objects.filter(
+        scan__user=request.user,
+        scan__scan_type=ScanType.URL,
+        risk_level=RiskLevel.LOW,
+    ).count()
 
     return render(
         request,
@@ -123,6 +128,7 @@ def home(request):
             "high_only_count": high_only_count,
             "critical_count": critical_count,
             "high_risk_count": high_risk,
+            "safe_url_count": safe_urls,
             "review_count": level_counts.get(RiskLevel.NEEDS_REVIEW, 0),
             "recent_scans": scans.order_by("-created_at")[:6],
             "level_chart": _levels_payload(level_counts),

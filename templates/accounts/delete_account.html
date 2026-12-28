@@ -22,7 +22,7 @@
         <form method="post" novalidate>
             {% csrf_token %}
             <div class="row g-3">
-                {% include "partials/_field.html" with field=form.confirm_username %}
+                {% include "partials/_field.html" with field=form.confirm_email %}
                 {% include "partials/_field.html" with field=form.password %}
             </div>
             <div class="d-flex flex-wrap gap-2 mt-4">

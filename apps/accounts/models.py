@@ -64,7 +64,7 @@ class Profile(models.Model):
     # ------------------------------------------------------------------ #
     @property
     def display(self) -> str:
-        return self.display_name or self.user.get_username()
+        return self.display_name or self.user.email or "AEGIS member"
 
     @property
     def is_administrator(self) -> bool:
