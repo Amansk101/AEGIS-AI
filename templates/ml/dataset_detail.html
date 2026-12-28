@@ -1,9 +1,9 @@
-{% extends "app_base.html" %}
+﻿{% extends "app_base.html" %}
 {% load humanize %}
 
-{% block title %}{{ dataset.name }} · AEGIS AI{% endblock %}
+{% block title %}{{ dataset.name }} Â· AEGIS AI{% endblock %}
 {% block topbar_title %}Dataset: {{ dataset.name }}{% endblock %}
-{% block topbar_subtitle %}<span class="aegis-muted text-small aegis-mono">{{ dataset.version }} · {{ dataset.get_modality_display }}</span>{% endblock %}
+{% block topbar_subtitle %}<span class="aegis-muted text-small aegis-mono">{{ dataset.version }} Â· {{ dataset.get_modality_display }}</span>{% endblock %}
 
 {% block app_content %}
 <div class="row g-3 mb-4">
@@ -33,12 +33,12 @@
             <h2 class="aegis-card-title">Provenance</h2>
             {% if dataset.is_demo %}<div class="aegis-callout aegis-callout-warning mb-3">Demo dataset: models trained from this data can never be activated in production.</div>{% endif %}
             <dl class="row mb-0 text-small">
-                <dt class="col-4 aegis-muted">Source</dt><dd class="col-8">{{ dataset.source|default:"—" }}</dd>
-                <dt class="col-4 aegis-muted">License</dt><dd class="col-8">{{ dataset.license|default:"—" }}</dd>
-                <dt class="col-4 aegis-muted">Labelling</dt><dd class="col-8">{{ dataset.labeling_method|default:"—" }}</dd>
-                <dt class="col-4 aegis-muted">Intended use</dt><dd class="col-8">{{ dataset.intended_use|default:"—" }}</dd>
-                <dt class="col-4 aegis-muted">Limitations</dt><dd class="col-8">{{ dataset.known_limitations|default:"—" }}</dd>
-                <dt class="col-4 aegis-muted">SHA-256</dt><dd class="col-8 aegis-mono text-small">{{ dataset.sha256|default:"—" }}</dd>
+                <dt class="col-4 aegis-muted">Source</dt><dd class="col-8">{{ dataset.source|default:"â€”" }}</dd>
+                <dt class="col-4 aegis-muted">License</dt><dd class="col-8">{{ dataset.license|default:"â€”" }}</dd>
+                <dt class="col-4 aegis-muted">Labelling</dt><dd class="col-8">{{ dataset.labeling_method|default:"â€”" }}</dd>
+                <dt class="col-4 aegis-muted">Intended use</dt><dd class="col-8">{{ dataset.intended_use|default:"â€”" }}</dd>
+                <dt class="col-4 aegis-muted">Limitations</dt><dd class="col-8">{{ dataset.known_limitations|default:"â€”" }}</dd>
+                <dt class="col-4 aegis-muted">SHA-256</dt><dd class="col-8 aegis-mono text-small">{{ dataset.sha256|default:"â€”" }}</dd>
                 <dt class="col-4 aegis-muted">Created</dt><dd class="col-8">{{ dataset.created_at|date:"d M Y, H:i" }}{% if dataset.created_by %} by {{ dataset.created_by }}{% endif %}</dd>
             </dl>
             <hr>
@@ -86,7 +86,7 @@
                     <li class="mb-2">
                         <a href="{% url 'ml:model_detail' model.pk %}">{{ model.name }} {{ model.version }}</a>
                         <span class="badge bg-{{ model.status_badge }}-subtle text-{{ model.status_badge }}-emphasis">{{ model.get_status_display }}</span>
-                        <div class="aegis-muted text-small">F1 {{ model.f1_score }} · {{ model.trained_at|date:"d M Y" }}</div>
+                        <div class="aegis-muted text-small">F1 {{ model.f1_score }} Â· {{ model.trained_at|date:"d M Y" }}</div>
                     </li>
                 {% empty %}<li class="aegis-muted">None yet.</li>{% endfor %}
             </ul>
@@ -112,7 +112,7 @@
             datasets: [{
                 label: 'Records',
                 data: data.values,
-                backgroundColor: '#3B82F6'
+                backgroundColor: '#FF5A4E'
             }]
         },
         options: {

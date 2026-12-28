@@ -1,9 +1,25 @@
-/* AEGIS AI — progressive enhancement helpers (vanilla JS only). */
+﻿/* AEGIS AI â€” progressive enhancement helpers (vanilla JS only). */
 (function () {
     "use strict";
 
     const doc = document;
     const prefersReducedMotion = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+    /* ------------------------------------------------------ floating navbar */
+    const publicNav = doc.querySelector("[data-aegis-nav]");
+    if (publicNav) {
+        let scrollQueued = false;
+        function updateNavDepth() {
+            publicNav.classList.toggle("is-compact", window.scrollY > 18);
+            scrollQueued = false;
+        }
+        window.addEventListener("scroll", function () {
+            if (scrollQueued) return;
+            scrollQueued = true;
+            window.requestAnimationFrame(updateNavDepth);
+        }, { passive: true });
+        updateNavDepth();
+    }
 
     /* ---------------------------------------------------- sidebar (mobile) */
     const sidebar = doc.getElementById("aegisSidebar");
@@ -40,7 +56,7 @@
             sidebarNav.addEventListener("scroll", function () {
                 window.sessionStorage.setItem(SCROLL_KEY, String(sidebarNav.scrollTop));
             }, { passive: true });
-        } catch (e) { /* sessionStorage unavailable — ignore */ }
+        } catch (e) { /* sessionStorage unavailable â€” ignore */ }
     }
 
     /* --------------------------------------------------------- auto-dismiss */
@@ -66,7 +82,7 @@
                 if (nameTarget) nameTarget.textContent = "";
                 return;
             }
-            if (nameTarget) nameTarget.textContent = file.name + " · " + formatBytes(file.size);
+            if (nameTarget) nameTarget.textContent = file.name + " Â· " + formatBytes(file.size);
             if (!preview) return;
             const kind = (file.type || "").split("/")[0];
             if (kind === "image") {
@@ -319,17 +335,19 @@
             cyan: "#FF5A4E",
             ai: "#FF8178",
             violet: "#FF8178",
-            gold: "#F59E0B",
-            success: "#22C55E",
-            warning: "#F59E0B",
-            high: "#F97316",
-            critical: "#EF4444",
+            gold: "#FF8178",
+            success: "#F4F1EA",
+            warning: "#FF8178",
+            high: "#FF8178",
+            critical: "#FF5A4E",
             muted: "#B8BDCA"
         },
+        riskColors: ["#F4F1EA", "#FFB0A8", "#FF8178", "#FF5A4E", "#A9B0C3"],
         baseOptions: function () {
             return {
                 responsive: true,
                 maintainAspectRatio: false,
+                animation: { duration: prefersReducedMotion ? 0 : (window.innerWidth < 768 ? 380 : 720) },
                 plugins: {
                     legend: { labels: { color: "#B8BDCA", boxWidth: 12, font: { size: 11 } } },
                     tooltip: {
@@ -337,7 +355,7 @@
                         borderColor: "#354158",
                         borderWidth: 1,
                         titleColor: "#F4F1EA",
-                        bodyColor: "#CBD5E1"
+                        bodyColor: "#D9D8D5"
                     }
                 },
                 scales: {
@@ -375,7 +393,7 @@
     attachLiveHint("#id_url", function (val) {
         if (/^https?:\/\//i.test(val) || /^[a-z0-9.-]+\.[a-z]{2,}/i.test(val)) {
             return /^http:\/\//i.test(val)
-                ? "Unencrypted HTTP link detected — structural checks will inspect host and path."
+                ? "Unencrypted HTTP link detected â€” structural checks will inspect host and path."
                 : "Valid URL structure ready for static analysis (never visited by server).";
         }
         return "Tip: Include full URL (e.g. https://example.com/verify).";
@@ -387,4 +405,61 @@
         }
         return "Tip: Enter a UPI ID in the format handle@bank (e.g. merchant@okaxis).";
     });
+
+    /* ---------------------------------------------- shared depth and reveal */
+    doc.querySelectorAll(".aegis-auth-form-panel form, .aegis-auth-wrap form").forEach(function (form) {
+        if (!form.querySelector(".is-invalid")) return;
+        form.classList.add("aegis-form-error");
+        form.addEventListener("animationend", function () { form.classList.remove("aegis-form-error"); }, { once: true });
+    });
+    if (!prefersReducedMotion && !doc.body.classList.contains("aegis-print-view")) {
+        doc.body.classList.add("aegis-motion-ready");
+        const revealTargets = doc.querySelectorAll(
+            ".aegis-section-head, .aegis-card, .aegis-stat, .aegis-callout, .aegis-table-wrap, .accordion-item, .aegis-step, .aegis-auth-card, .aegis-dashboard-welcome, .aegis-scanner-header"
+        );
+        if ("IntersectionObserver" in window) {
+            const revealObserver = new IntersectionObserver(function (entries) {
+                entries.forEach(function (entry) {
+                    if (!entry.isIntersecting) return;
+                    entry.target.classList.add("is-visible");
+                    revealObserver.unobserve(entry.target);
+                });
+            }, { threshold: 0.08, rootMargin: "0px 0px -30px 0px" });
+            revealTargets.forEach(function (item, index) {
+                if (!item.getClientRects().length || item.closest("[hidden]")) return;
+                item.setAttribute("data-aegis-reveal", "");
+                item.style.transitionDelay = Math.min(index % 6, 5) * 45 + "ms";
+                revealObserver.observe(item);
+            });
+
+            const ambientMotion = doc.querySelectorAll(".aegis-home-particles, .aegis-hero-shield3d, .aegis-auth-orbit, .aegis-scanner-header, .aegis-chat-log, .aegis-typing, .aegis-error-card");
+            const motionObserver = new IntersectionObserver(function (entries) {
+                entries.forEach(function (entry) {
+                    entry.target.classList.toggle("aegis-motion-paused", !entry.isIntersecting);
+                });
+            }, { threshold: 0.01 });
+            ambientMotion.forEach(function (item) { motionObserver.observe(item); });
+        } else {
+            revealTargets.forEach(function (item) { item.classList.add("is-visible"); });
+        }
+
+        if (window.matchMedia && window.matchMedia("(hover: hover) and (pointer: fine)").matches) {
+            doc.querySelectorAll(".aegis-card-hover, .aegis-stat, .aegis-hero-visual, .aegis-auth-card").forEach(function (surface) {
+                surface.classList.add("aegis-tilt-surface");
+                surface.addEventListener("pointermove", function (event) {
+                    const rect = surface.getBoundingClientRect();
+                    const x = (event.clientX - rect.left) / rect.width;
+                    const y = (event.clientY - rect.top) / rect.height;
+                    surface.style.setProperty("--tilt-x", ((.5 - y) * 3.2).toFixed(2) + "deg");
+                    surface.style.setProperty("--tilt-y", ((x - .5) * 3.2).toFixed(2) + "deg");
+                    surface.style.setProperty("--spot-x", (x * 100).toFixed(1) + "%");
+                    surface.style.setProperty("--spot-y", (y * 100).toFixed(1) + "%");
+                }, { passive: true });
+                surface.addEventListener("pointerleave", function () {
+                    surface.style.setProperty("--tilt-x", "0deg");
+                    surface.style.setProperty("--tilt-y", "0deg");
+                }, { passive: true });
+            });
+        }
+    }
 })();
