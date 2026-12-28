@@ -342,10 +342,12 @@
             critical: "#FF5A4E",
             muted: "#B8BDCA"
         },
+        riskColors: ["#F4F1EA", "#FFB0A8", "#FF8178", "#FF5A4E", "#A9B0C3"],
         baseOptions: function () {
             return {
                 responsive: true,
                 maintainAspectRatio: false,
+                animation: { duration: prefersReducedMotion ? 0 : (window.innerWidth < 768 ? 380 : 720) },
                 plugins: {
                     legend: { labels: { color: "#B8BDCA", boxWidth: 12, font: { size: 11 } } },
                     tooltip: {
