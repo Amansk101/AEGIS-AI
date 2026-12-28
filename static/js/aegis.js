@@ -5,6 +5,22 @@
     const doc = document;
     const prefersReducedMotion = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
+    /* ------------------------------------------------------ floating navbar */
+    const publicNav = doc.querySelector("[data-aegis-nav]");
+    if (publicNav) {
+        let scrollQueued = false;
+        function updateNavDepth() {
+            publicNav.classList.toggle("is-compact", window.scrollY > 18);
+            scrollQueued = false;
+        }
+        window.addEventListener("scroll", function () {
+            if (scrollQueued) return;
+            scrollQueued = true;
+            window.requestAnimationFrame(updateNavDepth);
+        }, { passive: true });
+        updateNavDepth();
+    }
+
     /* ---------------------------------------------------- sidebar (mobile) */
     const sidebar = doc.getElementById("aegisSidebar");
     const backdrop = doc.querySelector(".aegis-sidebar-backdrop");
