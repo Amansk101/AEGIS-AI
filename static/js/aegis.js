@@ -431,6 +431,14 @@
                 item.style.transitionDelay = Math.min(index % 6, 5) * 45 + "ms";
                 revealObserver.observe(item);
             });
+
+            const ambientMotion = doc.querySelectorAll(".aegis-home-particles, .aegis-hero-shield3d, .aegis-auth-orbit, .aegis-scanner-header, .aegis-chat-log, .aegis-typing, .aegis-error-card");
+            const motionObserver = new IntersectionObserver(function (entries) {
+                entries.forEach(function (entry) {
+                    entry.target.classList.toggle("aegis-motion-paused", !entry.isIntersecting);
+                });
+            }, { threshold: 0.01 });
+            ambientMotion.forEach(function (item) { motionObserver.observe(item); });
         } else {
             revealTargets.forEach(function (item) { item.classList.add("is-visible"); });
         }

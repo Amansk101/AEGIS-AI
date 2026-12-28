@@ -685,6 +685,7 @@ button.aegis-chip:hover { border-color: var(--aegis-cyan); color: var(--aegis-wh
 .aegis-chat-msg.is-error { border-color: rgba(255, 90, 78, 0.5); background: rgba(255, 90, 78, 0.12); }
 .aegis-chat-form { border-top: 1px solid var(--aegis-border); padding: 0.85rem 1rem; }
 .aegis-chat { perspective: 1200px; }
+.aegis-motion-paused, .aegis-motion-paused::before, .aegis-motion-paused::after, .aegis-motion-paused * { animation-play-state: paused !important; }
 .aegis-chat-log { background: radial-gradient(ellipse at 50% 0, rgba(255,90,78,.04), transparent 55%); }
 .aegis-chat-msg { position: relative; transform: translateZ(4px); box-shadow: 0 7px 16px rgba(20,27,45,.2), inset 0 1px rgba(244,241,234,.04); }
 .aegis-chat-msg.is-user { border-radius: 14px 14px 4px 14px; background: linear-gradient(135deg, rgba(255,90,78,.2), rgba(255,129,120,.09)); }
