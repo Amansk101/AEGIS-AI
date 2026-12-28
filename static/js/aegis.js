@@ -405,6 +405,11 @@
     });
 
     /* ---------------------------------------------- shared depth and reveal */
+    doc.querySelectorAll(".aegis-auth-form-panel form, .aegis-auth-wrap form").forEach(function (form) {
+        if (!form.querySelector(".is-invalid")) return;
+        form.classList.add("aegis-form-error");
+        form.addEventListener("animationend", function () { form.classList.remove("aegis-form-error"); }, { once: true });
+    });
     if (!prefersReducedMotion) {
         doc.body.classList.add("aegis-motion-ready");
         const revealTargets = doc.querySelectorAll(

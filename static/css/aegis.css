@@ -1048,6 +1048,18 @@ body.aegis-public {
 @keyframes aegis-shield-float { 0%,100% { transform: translateY(0) rotate(-2deg); } 50% { transform: translateY(-10px) rotate(2deg); } }
 
 .aegis-auth-premium { min-height: calc(100vh - 160px); padding: 3.5rem 1.25rem; }
+.aegis-auth-card:not(.aegis-auth-panel) { position: relative; isolation: isolate; overflow: hidden; }
+.aegis-auth-card:not(.aegis-auth-panel)::before { content: ""; position: absolute; z-index: -1; width: 180px; height: 180px; right: -88px; top: -94px; border: 1px solid rgba(255,129,120,.28); border-radius: 50%; box-shadow: 0 0 0 19px rgba(255,129,120,.04), 0 0 0 40px rgba(244,241,234,.025); transform: rotateX(62deg); }
+.aegis-auth-card:not(.aegis-auth-panel) > * { position: relative; }
+.aegis-auth-wrap .aegis-feature-icon { transform: perspective(220px) rotateY(-12deg) rotateX(5deg); box-shadow: 0 12px 22px rgba(20,27,45,.3), 0 0 22px rgba(255,90,78,.1); }
+.aegis-auth-wrap .aegis-callout { border-left: 2px solid rgba(255,90,78,.42); }
+.aegis-auth-form-panel .is-invalid { border-color: var(--aegis-critical); box-shadow: 0 0 0 3px rgba(255,90,78,.1); }
+.aegis-auth-form-panel .invalid-feedback { color: #FFB0A8; }
+.aegis-form-error { animation: aegis-auth-shake 360ms ease-in-out; }
+@keyframes aegis-auth-shake { 20%,60% { transform: translateX(-4px); } 40%,80% { transform: translateX(4px); } }
+.aegis-auth-proof { text-wrap: pretty; }
+.aegis-auth-orbit i { color: var(--aegis-cyan); filter: drop-shadow(0 0 16px rgba(255,90,78,.42)); animation: aegis-shield-float 4.5s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) { .aegis-form-error, .aegis-auth-orbit i { animation: none; } }
 .aegis-auth-panel { display: grid; grid-template-columns: minmax(0, .92fr) minmax(360px, 1.08fr); width: min(1050px, 100%); max-width: 1050px; padding: 0; overflow: hidden; border-radius: 22px; }
 .aegis-auth-copy { position: relative; isolation: isolate; min-height: 600px; overflow: hidden; padding: clamp(2rem, 4vw, 3.25rem); background: radial-gradient(ellipse at 72% 72%, rgba(255,90,78,.2), transparent 40%), linear-gradient(145deg, #1D2940, #141B2D 74%); }
 .aegis-auth-copy::before { content: ""; position: absolute; z-index: -1; width: 320px; height: 320px; right: -110px; bottom: -125px; border: 1px solid rgba(255,129,120,.24); border-radius: 50%; box-shadow: 0 0 0 28px rgba(255,129,120,.035), 0 0 0 58px rgba(244,241,234,.025); }
