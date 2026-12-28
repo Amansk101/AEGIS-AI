@@ -1,6 +1,6 @@
-{% extends "app_base.html" %}
+﻿{% extends "app_base.html" %}
 
-{% block title %}Threat Intelligence Graph · AEGIS AI{% endblock %}
+{% block title %}Threat Intelligence Graph Â· AEGIS AI{% endblock %}
 {% block topbar_title %}Threat Intelligence Relationship Graph{% endblock %}
 {% block topbar_subtitle %}<span class="aegis-muted text-small">Live entity map built strictly from recorded scans, indicators, domains, UPI IDs, and risk categories.</span>{% endblock %}
 
@@ -38,12 +38,12 @@
     <div class="aegis-card p-3">
       <div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
         <div class="d-flex flex-wrap gap-3 small">
-          <span><span class="badge" style="background:#00D4FF;color:#080D1A;">&nbsp;</span> Scan</span>
-          <span><span class="badge" style="background:#3B82F6;">&nbsp;</span> URL</span>
-          <span><span class="badge" style="background:#8B5CF6;">&nbsp;</span> Domain</span>
-          <span><span class="badge" style="background:#F59E0B;color:#080D1A;">&nbsp;</span> UPI</span>
-          <span><span class="badge" style="background:#F97316;">&nbsp;</span> Category</span>
-          <span><span class="badge" style="background:#EF4444;">&nbsp;</span> Verified Intel</span>
+          <span><span class="badge" style="background:#FF5A4E;color:#141B2D;">&nbsp;</span> Scan</span>
+          <span><span class="badge" style="background:#FF8178;">&nbsp;</span> URL</span>
+          <span><span class="badge" style="background:#FFB0A8;">&nbsp;</span> Domain</span>
+          <span><span class="badge" style="background:#F4F1EA;color:#141B2D;">&nbsp;</span> UPI</span>
+          <span><span class="badge" style="background:#FFB0A8;">&nbsp;</span> Category</span>
+          <span><span class="badge" style="background:#FF5A4E;">&nbsp;</span> Verified Intel</span>
         </div>
         <span class="small text-muted" id="graphStatsText">
           {{ graph_data.summary.node_count }} node{{ graph_data.summary.node_count|pluralize }} &middot; {{ graph_data.summary.edge_count }} edge{{ graph_data.summary.edge_count|pluralize }}
@@ -72,11 +72,11 @@
       <hr class="my-3">
       <h3 class="h6 mb-2">Relationship Legend</h3>
       <ul class="small text-muted ps-3 mb-0">
-        <li><code>CONTAINS_URL</code> — URL extracted from scan payload</li>
-        <li><code>HOSTS_DOMAIN</code> — Registrable domain resolved statically</li>
-        <li><code>USES_UPI</code> — Payment handle observed in scan</li>
-        <li><code>RAISED_CATEGORY</code> — Triggered risk detector category</li>
-        <li><code>MATCHES_INDICATOR</code> — Matched verified database indicator</li>
+        <li><code>CONTAINS_URL</code> â€” URL extracted from scan payload</li>
+        <li><code>HOSTS_DOMAIN</code> â€” Registrable domain resolved statically</li>
+        <li><code>USES_UPI</code> â€” Payment handle observed in scan</li>
+        <li><code>RAISED_CATEGORY</code> â€” Triggered risk detector category</li>
+        <li><code>MATCHES_INDICATOR</code> â€” Matched verified database indicator</li>
       </ul>
     </div>
   </div>
@@ -99,12 +99,12 @@
   var currentType = "{{ selected_type|escapejs }}";
 
   var colors = {
-    SCAN: "#00D4FF",
-    URL: "#3B82F6",
-    DOMAIN: "#8B5CF6",
-    UPI: "#F59E0B",
-    CATEGORY: "#F97316",
-    INDICATOR: "#EF4444"
+    SCAN: "#FF5A4E",
+    URL: "#FF8178",
+    DOMAIN: "#FFB0A8",
+    UPI: "#F4F1EA",
+    CATEGORY: "#FFB0A8",
+    INDICATOR: "#FF5A4E"
   };
 
   var panX = 0, panY = 0, zoom = 1;
@@ -146,7 +146,7 @@
     while (viewport.firstChild) viewport.removeChild(viewport.firstChild);
     var nodes = payload.nodes || [];
     var edges = payload.edges || [];
-    statsText.textContent = (payload.summary ? payload.summary.node_count : nodes.length) + " nodes · " +
+    statsText.textContent = (payload.summary ? payload.summary.node_count : nodes.length) + " nodes Â· " +
       (payload.summary ? payload.summary.edge_count : edges.length) + " edges";
 
     if (!nodes.length) {
@@ -166,7 +166,7 @@
       line.setAttribute("y1", p1.y);
       line.setAttribute("x2", p2.x);
       line.setAttribute("y2", p2.y);
-      line.setAttribute("stroke", e.relation === "MATCHES_INDICATOR" ? "#EF4444" : "#263449");
+      line.setAttribute("stroke", e.relation === "MATCHES_INDICATOR" ? "#FF5A4E" : "#354158");
       line.setAttribute("stroke-width", e.relation === "MATCHES_INDICATOR" ? "2" : "1.4");
       line.setAttribute("stroke-opacity", "0.85");
       viewport.appendChild(line);
@@ -181,8 +181,8 @@
 
       var circle = document.createElementNS(ns, "circle");
       circle.setAttribute("r", n.type === "SCAN" ? "13" : "10");
-      circle.setAttribute("fill", colors[n.type] || "#94A3B8");
-      circle.setAttribute("stroke", "#080D1A");
+      circle.setAttribute("fill", colors[n.type] || "#A9B0C3");
+      circle.setAttribute("stroke", "#141B2D");
       circle.setAttribute("stroke-width", "2.5");
       g.appendChild(circle);
 
@@ -190,9 +190,9 @@
       text.setAttribute("x", "0");
       text.setAttribute("y", "22");
       text.setAttribute("text-anchor", "middle");
-      text.setAttribute("fill", "#F8FAFC");
+      text.setAttribute("fill", "#F4F1EA");
       text.setAttribute("font-size", "10");
-      text.textContent = n.label.length > 22 ? n.label.slice(0, 22) + "…" : n.label;
+      text.textContent = n.label.length > 22 ? n.label.slice(0, 22) + "â€¦" : n.label;
       g.appendChild(text);
 
       g.addEventListener("mouseenter", function (evt) {

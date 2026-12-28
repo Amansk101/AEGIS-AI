@@ -2,31 +2,31 @@
 
 {% block title %}Report {{ scan.reference_id }} · AEGIS AI{% endblock %}
 {% block robots %}noindex, nofollow{% endblock %}
-{% block body_class %}aegis-public{% endblock %}
+{% block body_class %}aegis-public aegis-print-view{% endblock %}
 
 {% block extra_head %}
 <style>
     @media print {
         .d-print-none { display: none !important; }
-        body { background: #fff !important; color: #111 !important; }
+        body { background: #F4F1EA !important; color: #141B2D !important; }
         .aegis-card {
-            border: 1px solid #ddd !important;
-            background: #fff !important;
-            color: #111 !important;
+            border: 1px solid #141B2D !important;
+            background: #F4F1EA !important;
+            color: #141B2D !important;
             box-shadow: none !important;
         }
-        .aegis-card-title { color: #111 !important; }
-        .aegis-muted, .text-small { color: #333 !important; }
-        .aegis-table-wrap { border-color: #ddd !important; background: #fff !important; }
-        .table, table { color: #111 !important; }
-        .aegis-code { background: #f6f8fa !important; color: #111 !important; border-color: #ddd !important; }
+        .aegis-card-title { color: #141B2D !important; }
+        .aegis-muted, .text-small { color: #141B2D !important; }
+        .aegis-table-wrap { border-color: #141B2D !important; background: #F4F1EA !important; }
+        .table, table { color: #141B2D !important; }
+        .aegis-code { background: #F4F1EA !important; color: #141B2D !important; border-color: #141B2D !important; }
         .aegis-chip, .aegis-risk-chip, .aegis-sev {
             background: transparent !important;
-            color: #111 !important;
-            border: 1px solid #999 !important;
+            color: #141B2D !important;
+            border: 1px solid #FF5A4E !important;
         }
-        .aegis-meter { background: #e5e7eb !important; }
-        .aegis-callout { background: #f8f9fa !important; border-left-color: #999 !important; }
+        .aegis-meter { background: rgba(20,27,45,.12) !important; }
+        .aegis-callout { background: #F4F1EA !important; border-left-color: #FF5A4E !important; }
     }
 </style>
 {% endblock %}

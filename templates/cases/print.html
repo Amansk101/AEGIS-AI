@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% block body_class %}bg-white text-dark{% endblock %}
+{% block body_class %}aegis-print-view{% endblock %}
 {% block title %}Case Report {{ case.reference_id }}{% endblock %}
 
 {% block body %}
@@ -11,8 +11,8 @@
       <div class="text-muted">{{ case.title }}</div>
     </div>
     <div class="text-end d-print-none">
-      <button onclick="window.print()" class="btn btn-primary btn-sm">Print / Save PDF</button>
-      <a href="{% url 'cases:detail' case.reference_id %}" class="btn btn-outline-secondary btn-sm">Back to Case</a>
+      <button onclick="window.print()" class="btn btn-aegis btn-sm">Print / Save PDF</button>
+      <a href="{% url 'cases:detail' case.reference_id %}" class="btn btn-aegis-ghost btn-sm">Back to Case</a>
     </div>
   </div>
 

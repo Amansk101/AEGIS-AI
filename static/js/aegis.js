@@ -412,7 +412,7 @@
         form.classList.add("aegis-form-error");
         form.addEventListener("animationend", function () { form.classList.remove("aegis-form-error"); }, { once: true });
     });
-    if (!prefersReducedMotion) {
+    if (!prefersReducedMotion && !doc.body.classList.contains("aegis-print-view")) {
         doc.body.classList.add("aegis-motion-ready");
         const revealTargets = doc.querySelectorAll(
             ".aegis-section-head, .aegis-card, .aegis-stat, .aegis-callout, .aegis-table-wrap, .accordion-item, .aegis-step, .aegis-auth-card, .aegis-dashboard-welcome, .aegis-scanner-header"
