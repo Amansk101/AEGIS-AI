@@ -1,496 +1,148 @@
-﻿/* AEGIS AI â€” progressive enhancement helpers (vanilla JS only). */
-(function () {
-    "use strict";
+if(!document.body.classList.contains('aegis-print-view')){
 
-    const doc = document;
-    const prefersReducedMotion = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-
-    /* Count only values emitted by the backend; reduced motion shows the final value immediately. */
-    doc.querySelectorAll("[data-count-up]").forEach(function (element) {
-        const target = Math.max(0, parseInt(element.getAttribute("data-count-up"), 10) || 0);
-        const formatter = new Intl.NumberFormat("en-IN");
-        function renderFinal() { element.textContent = formatter.format(target); }
-        function animateCount() {
-            if (element.dataset.counted === "true") return;
-            element.dataset.counted = "true";
-            if (prefersReducedMotion) { renderFinal(); return; }
-            const started = performance.now();
-            const duration = 900;
-            function frame(now) {
-                const progress = Math.min(1, (now - started) / duration);
-                const eased = 1 - Math.pow(1 - progress, 3);
-                element.textContent = formatter.format(Math.round(target * eased));
-                if (progress < 1) window.requestAnimationFrame(frame);
-            }
-            window.requestAnimationFrame(frame);
-        }
-        if ("IntersectionObserver" in window && !prefersReducedMotion) {
-            const counterObserver = new IntersectionObserver(function (entries) {
-                if (!entries[0].isIntersecting) return;
-                counterObserver.disconnect();
-                animateCount();
-            }, { threshold: .45 });
-            counterObserver.observe(element);
-        } else {
-            animateCount();
-        }
-    });
-
-    /* ------------------------------------------------------ floating navbar */
-    const publicNav = doc.querySelector("[data-aegis-nav]");
-    if (publicNav) {
-        let scrollQueued = false;
-        function updateNavDepth() {
-            publicNav.classList.toggle("is-compact", window.scrollY > 18);
-            scrollQueued = false;
-        }
-        window.addEventListener("scroll", function () {
-            if (scrollQueued) return;
-            scrollQueued = true;
-            window.requestAnimationFrame(updateNavDepth);
-        }, { passive: true });
-        updateNavDepth();
-    }
-
-    /* ---------------------------------------------------- sidebar (mobile) */
-    const sidebar = doc.getElementById("aegisSidebar");
-    const backdrop = doc.querySelector(".aegis-sidebar-backdrop");
-
-    function closeSidebar() {
-        if (!sidebar) return;
-        sidebar.classList.remove("is-open");
-        if (backdrop) backdrop.hidden = true;
-    }
-
-    doc.addEventListener("click", function (event) {
-        const toggle = event.target.closest("[data-sidebar-toggle]");
-        if (toggle && sidebar) {
-            sidebar.classList.add("is-open");
-            if (backdrop) backdrop.hidden = false;
-            return;
-        }
-        if (event.target.closest("[data-sidebar-close]") || event.target === backdrop) {
-            closeSidebar();
-        }
-    });
-
-    /* ------------------------------------------- sidebar scroll persistence */
-    // The sidebar is re-rendered on every navigation, so without this it would
-    // jump back to the top each time a link is clicked. Remember the scroll
-    // offset in sessionStorage (per tab) and restore it on load.
-    const sidebarNav = doc.querySelector(".aegis-sidebar-nav");
-    if (sidebarNav) {
-        const SCROLL_KEY = "aegis:sidebar-scroll";
-        try {
-            const saved = window.sessionStorage.getItem(SCROLL_KEY);
-            if (saved !== null) sidebarNav.scrollTop = parseInt(saved, 10) || 0;
-            sidebarNav.addEventListener("scroll", function () {
-                window.sessionStorage.setItem(SCROLL_KEY, String(sidebarNav.scrollTop));
-            }, { passive: true });
-        } catch (e) { /* sessionStorage unavailable â€” ignore */ }
-    }
-
-    /* --------------------------------------------------------- auto-dismiss */
-    doc.querySelectorAll(".aegis-flash-stack .alert").forEach(function (alert, index) {
-        window.setTimeout(function () {
-            if (window.bootstrap && window.bootstrap.Alert) {
-                window.bootstrap.Alert.getOrCreateInstance(alert).close();
-            }
-        }, 7000 + index * 400);
-    });
-
-    /* ------------------------------------------------------- file previews */
-    doc.querySelectorAll("[data-file-input]").forEach(function (input) {
-        const previewSelector = input.getAttribute("data-file-input");
-        const preview = previewSelector ? doc.querySelector(previewSelector) : null;
-        const nameTarget = doc.querySelector("[data-file-name]");
-        const drop = input.closest(".aegis-upload-drop");
-
-        function render() {
-            const file = input.files && input.files[0];
-            if (!file) {
-                if (preview) preview.innerHTML = "";
-                if (nameTarget) nameTarget.textContent = "";
-                return;
-            }
-            if (nameTarget) nameTarget.textContent = file.name + " Â· " + formatBytes(file.size);
-            if (!preview) return;
-            const kind = (file.type || "").split("/")[0];
-            if (kind === "image") {
-                const url = URL.createObjectURL(file);
-                preview.innerHTML = '<img class="aegis-preview mt-3" alt="Selected image preview" src="' + url + '">';
-            } else if (kind === "audio") {
-                const url = URL.createObjectURL(file);
-                preview.innerHTML = '<audio class="mt-3 w-100" controls preload="metadata" src="' + url + '"></audio>';
-            } else {
-                preview.innerHTML = "";
-            }
-        }
-
-        input.addEventListener("change", render);
-
-        if (drop) {
-            ["dragenter", "dragover"].forEach(function (type) {
-                drop.addEventListener(type, function (e) {
-                    e.preventDefault();
-                    drop.classList.add("is-dragging");
-                });
-            });
-            ["dragleave", "drop"].forEach(function (type) {
-                drop.addEventListener(type, function (e) {
-                    e.preventDefault();
-                    drop.classList.remove("is-dragging");
-                });
-            });
-            drop.addEventListener("drop", function (e) {
-                const files = e.dataTransfer && e.dataTransfer.files;
-                if (files && files.length) {
-                    input.files = files;
-                    render();
-                }
-            });
-        }
-    });
-
-    function formatBytes(bytes) {
-        if (!bytes) return "0 B";
-        const units = ["B", "KB", "MB", "GB"];
-        const index = Math.min(units.length - 1, Math.floor(Math.log(bytes) / Math.log(1024)));
-        return (bytes / Math.pow(1024, index)).toFixed(index === 0 ? 0 : 1) + " " + units[index];
-    }
-
-    /* ------------------------------------------------------ character count */
-    doc.querySelectorAll("[data-counter], [data-char-counter]").forEach(function (input) {
-        const sel = input.getAttribute("data-counter") || ("#" + input.getAttribute("data-char-counter"));
-        const target = doc.querySelector(sel);
-        if (!target) return;
-        const max = input.getAttribute("maxlength");
-        function update() {
-            target.textContent = input.value.length + (max ? " / " + max : "") + " characters";
-        }
-        input.addEventListener("input", update);
-        update();
-    });
-
-    /* -------------------------------------------------- paste / clear / sample */
-    doc.addEventListener("click", function (event) {
-        const passwordToggle = event.target.closest("[data-toggle-password]");
-        if (passwordToggle) {
-            const input = passwordToggle.parentElement.querySelector("[data-password-input]");
-            if (input) {
-                const showing = input.type === "text";
-                input.type = showing ? "password" : "text";
-                passwordToggle.setAttribute("aria-label", showing ? "Show password" : "Hide password");
-                passwordToggle.innerHTML = showing ? '<i class="bi bi-eye"></i>' : '<i class="bi bi-eye-slash"></i>';
-            }
-            return;
-        }
-
-        const pasteBtn = event.target.closest("[data-paste]");
-        if (pasteBtn) {
-            const target = doc.querySelector(pasteBtn.getAttribute("data-paste"));
-            if (target && navigator.clipboard && navigator.clipboard.readText) {
-                navigator.clipboard.readText().then(function (text) {
-                    target.value = text;
-                    target.dispatchEvent(new Event("input", { bubbles: true }));
-                    target.focus();
-                }).catch(function () {});
-            }
-            return;
-        }
-
-        const clearBtn = event.target.closest("[data-clear]");
-        if (clearBtn) {
-            const target = doc.querySelector(clearBtn.getAttribute("data-clear"));
-            if (target) {
-                target.value = "";
-                target.dispatchEvent(new Event("input", { bubbles: true }));
-                target.focus();
-            }
-            return;
-        }
-
-        const sampleBtn = event.target.closest("[data-sample-target]");
-        if (sampleBtn) {
-            const target = doc.querySelector(sampleBtn.getAttribute("data-sample-target"));
-            const value = sampleBtn.getAttribute("data-sample-value") || "";
-            if (target) {
-                target.value = value;
-                target.dispatchEvent(new Event("input", { bubbles: true }));
-            }
-            const secondarySel = sampleBtn.getAttribute("data-sample-secondary-target");
-            if (secondarySel) {
-                const sec = doc.querySelector(secondarySel);
-                if (sec) {
-                    sec.value = sampleBtn.getAttribute("data-sample-secondary-value") || "";
-                    sec.dispatchEvent(new Event("input", { bubbles: true }));
-                }
-            }
-        }
-    });
-
-    /* --------------------------------------------- circular SVG risk gauges */
-    doc.querySelectorAll("[data-ring-gauge]").forEach(function (gauge) {
-        const target = Math.max(0, Math.min(100, parseInt(gauge.getAttribute("data-score-target") || "0", 10) || 0));
-        const circle = gauge.querySelector(".aegis-ring-progress");
-        const numEl = gauge.querySelector("[data-ring-number]");
-        if (!circle) return;
-        const circumference = 2 * Math.PI * 52; // r=52 -> 326.726
-        circle.style.strokeDasharray = String(circumference);
-        const finalOffset = circumference * (1 - target / 100);
-
-        if (prefersReducedMotion) {
-            circle.style.strokeDashoffset = String(finalOffset);
-            if (numEl) numEl.textContent = String(target);
-            return;
-        }
-
-        circle.style.strokeDashoffset = String(circumference);
-        window.requestAnimationFrame(function () {
-            window.requestAnimationFrame(function () {
-                circle.style.strokeDashoffset = String(finalOffset);
-            });
-        });
-
-        if (numEl && target > 0) {
-            const start = performance.now();
-            const duration = 700;
-            function step(now) {
-                const progress = Math.min(1, (now - start) / duration);
-                numEl.textContent = String(Math.round(target * progress));
-                if (progress < 1) window.requestAnimationFrame(step);
-            }
-            window.requestAnimationFrame(step);
-        }
-    });
-
-    /* ------------------------------------------ hero connected particle net */
-    const particleCanvas = doc.getElementById("aegisParticleNet");
-    if (particleCanvas && !prefersReducedMotion) {
-        const ctx = particleCanvas.getContext("2d");
-        let width = 0, height = 0;
-        const nodes = [];
-        const COUNT = 34;
-
-        function resize() {
-            width = particleCanvas.width = particleCanvas.offsetWidth || 800;
-            height = particleCanvas.height = particleCanvas.offsetHeight || 520;
-        }
-        resize();
-        window.addEventListener("resize", resize);
-
-        for (let i = 0; i < COUNT; i++) {
-            nodes.push({
-                x: Math.random() * width,
-                y: Math.random() * height,
-                vx: (Math.random() - 0.5) * 0.45,
-                vy: (Math.random() - 0.5) * 0.45,
-                r: 1.4 + Math.random() * 1.4
-            });
-        }
-
-        function tick() {
-            ctx.clearRect(0, 0, width, height);
-            for (let i = 0; i < nodes.length; i++) {
-                const a = nodes[i];
-                a.x += a.vx;
-                a.y += a.vy;
-                if (a.x < 0 || a.x > width) a.vx *= -1;
-                if (a.y < 0 || a.y > height) a.vy *= -1;
-
-                ctx.beginPath();
-                ctx.arc(a.x, a.y, a.r, 0, Math.PI * 2);
-                ctx.fillStyle = i % 3 === 0 ? "rgba(255, 129, 120, 0.7)" : "rgba(255, 90, 78, 0.7)";
-                ctx.fill();
-
-                for (let j = i + 1; j < nodes.length; j++) {
-                    const b = nodes[j];
-                    const dx = a.x - b.x;
-                    const dy = a.y - b.y;
-                    const dist = Math.hypot(dx, dy);
-                    if (dist < 130) {
-                        ctx.beginPath();
-                        ctx.moveTo(a.x, a.y);
-                        ctx.lineTo(b.x, b.y);
-                        ctx.strokeStyle = "rgba(255, 90, 78, " + (0.22 * (1 - dist / 130)).toFixed(3) + ")";
-                        ctx.lineWidth = 1;
-                        ctx.stroke();
-                    }
-                }
-            }
-            window.requestAnimationFrame(tick);
-        }
-        window.requestAnimationFrame(tick);
-    }
-
-    /* -------------------------------------------------- submit-with-progress */
-    doc.querySelectorAll("form[data-busy]").forEach(function (form) {
-        form.addEventListener("submit", function () {
-            const overlay = doc.querySelector(form.getAttribute("data-busy"));
-            if (overlay) overlay.hidden = false;
-            form.querySelectorAll("button[type=submit]").forEach(function (button) {
-                button.disabled = true;
-                const label = button.getAttribute("data-busy-label");
-                if (label) button.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span>' + label;
-            });
-        });
-    });
-
-    /* ------------------------------------------------- copilot typing state */
-    doc.querySelectorAll("form[data-typing]").forEach(function (form) {
-        form.addEventListener("submit", function () {
-            const typingEl = doc.querySelector(form.getAttribute("data-typing"));
-            if (typingEl) typingEl.hidden = false;
-        });
-    });
-
-    /* ------------------------------------------------------------- clipboard */
-    doc.addEventListener("click", function (event) {
-        const button = event.target.closest("[data-copy]");
-        if (!button) return;
-        const selector = button.getAttribute("data-copy");
-        const source = selector ? doc.querySelector(selector) : null;
-        const text = source ? (source.value || source.textContent || "").trim() : "";
-        if (!text || !navigator.clipboard) return;
-        navigator.clipboard.writeText(text).then(function () {
-            const original = button.innerHTML;
-            button.innerHTML = '<i class="bi bi-check2"></i>';
-            window.setTimeout(function () { button.innerHTML = original; }, 1400);
-        });
-    });
-
-    /* ------------------------------------------------------------ chart js */
-    window.AegisCharts = {
-        palette: {
-            blue: "#FF5A4E",
-            cyan: "#FF5A4E",
-            ai: "#FF8178",
-            violet: "#FF8178",
-            gold: "#FF8178",
-            success: "#F4F1EA",
-            warning: "#FF8178",
-            high: "#FF8178",
-            critical: "#FF5A4E",
-            muted: "#B8BDCA"
-        },
-        riskColors: ["#F4F1EA", "#FFB0A8", "#FF8178", "#FF5A4E", "#A9B0C3"],
-        baseOptions: function () {
-            return {
-                responsive: true,
-                maintainAspectRatio: false,
-                animation: { duration: prefersReducedMotion ? 0 : (window.innerWidth < 768 ? 380 : 720) },
-                plugins: {
-                    legend: { labels: { color: "#B8BDCA", boxWidth: 12, font: { size: 11 } } },
-                    tooltip: {
-                        backgroundColor: "#1B2438",
-                        borderColor: "#354158",
-                        borderWidth: 1,
-                        titleColor: "#F4F1EA",
-                        bodyColor: "#D9D8D5"
-                    }
-                },
-                scales: {
-                    x: { ticks: { color: "#B8BDCA", font: { size: 11 } }, grid: { color: "rgba(74, 88, 114, 0.35)" } },
-                    y: { ticks: { color: "#B8BDCA", font: { size: 11 } }, grid: { color: "rgba(74, 88, 114, 0.35)" }, beginAtZero: true }
-                }
-            };
-        },
-        doughnut: function () {
-            const options = this.baseOptions();
-            delete options.scales;
-            options.cutout = "68%";
-            return options;
-        }
-    };
-
-    /* ------------------------------------------- live non-blocking form hints */
-    function attachLiveHint(selector, evaluateFn) {
-        const field = doc.querySelector(selector);
-        if (!field) return;
-        const hint = doc.createElement("div");
-        hint.className = "form-text mt-1";
-        field.insertAdjacentElement("afterend", hint);
-        function update() {
-            const val = (field.value || "").trim();
-            if (!val) {
-                hint.textContent = "";
-                return;
-            }
-            hint.textContent = evaluateFn(val);
-        }
-        field.addEventListener("input", update);
-    }
-
-    attachLiveHint("#id_url", function (val) {
-        if (/^https?:\/\//i.test(val) || /^[a-z0-9.-]+\.[a-z]{2,}/i.test(val)) {
-            return /^http:\/\//i.test(val)
-                ? "Unencrypted HTTP link detected â€” structural checks will inspect host and path."
-                : "Valid URL structure ready for static analysis (never visited by server).";
-        }
-        return "Tip: Include full URL (e.g. https://example.com/verify).";
-    });
-
-    attachLiveHint("#id_upi_id", function (val) {
-        if (/^[a-zA-Z0-9._-]{2,}@[a-zA-Z0-9.-]{2,}$/.test(val)) {
-            return "Valid VPA handle format (name@provider) ready for handle & context checks.";
-        }
-        return "Tip: Enter a UPI ID in the format handle@bank (e.g. merchant@okaxis).";
-    });
-
-    /* ---------------------------------------------- shared depth and reveal */
-    doc.querySelectorAll(".aegis-auth-form-panel form, .aegis-auth-wrap form").forEach(function (form) {
-        if (!form.querySelector(".is-invalid")) return;
-        form.classList.add("aegis-form-error");
-        form.addEventListener("animationend", function () { form.classList.remove("aegis-form-error"); }, { once: true });
-    });
-    if (!prefersReducedMotion && !doc.body.classList.contains("aegis-print-view")) {
-        doc.body.classList.add("aegis-motion-ready");
-        const revealTargets = doc.querySelectorAll(
-            ".aegis-section-head, .aegis-card, .aegis-stat, .aegis-callout, .aegis-table-wrap, .accordion-item, .aegis-step, .aegis-auth-card, .aegis-dashboard-welcome, .aegis-scanner-header"
-        );
-        if ("IntersectionObserver" in window) {
-            const revealObserver = new IntersectionObserver(function (entries) {
-                entries.forEach(function (entry) {
-                    if (!entry.isIntersecting) return;
-                    entry.target.classList.add("is-visible");
-                    revealObserver.unobserve(entry.target);
-                });
-            }, { threshold: 0.08, rootMargin: "0px 0px -30px 0px" });
-            revealTargets.forEach(function (item, index) {
-                if (!item.getClientRects().length || item.closest("[hidden]")) return;
-                item.setAttribute("data-aegis-reveal", "");
-                item.style.transitionDelay = Math.min(index % 6, 5) * 45 + "ms";
-                revealObserver.observe(item);
-            });
-
-            const ambientMotion = doc.querySelectorAll(".aegis-home-particles, .aegis-hero-shield3d, .aegis-auth-orbit, .aegis-scanner-header, .aegis-chat-log, .aegis-typing, .aegis-error-card, .aegis-card");
-            const motionObserver = new IntersectionObserver(function (entries) {
-                entries.forEach(function (entry) {
-                    entry.target.classList.toggle("aegis-motion-paused", !entry.isIntersecting);
-                });
-            }, { threshold: 0.01 });
-            ambientMotion.forEach(function (item) { motionObserver.observe(item); });
-        } else {
-            revealTargets.forEach(function (item) { item.classList.add("is-visible"); });
-        }
-
-        if (window.matchMedia && window.matchMedia("(hover: hover) and (pointer: fine)").matches) {
-            doc.querySelectorAll(".aegis-card-hover, .aegis-stat, .aegis-hero-visual, .aegis-auth-card").forEach(function (surface) {
-                surface.classList.add("aegis-tilt-surface");
-                surface.addEventListener("pointermove", function (event) {
-                    const rect = surface.getBoundingClientRect();
-                    const x = (event.clientX - rect.left) / rect.width;
-                    const y = (event.clientY - rect.top) / rect.height;
-                    surface.style.setProperty("--tilt-x", ((.5 - y) * 3.2).toFixed(2) + "deg");
-                    surface.style.setProperty("--tilt-y", ((x - .5) * 3.2).toFixed(2) + "deg");
-                    surface.style.setProperty("--spot-x", (x * 100).toFixed(1) + "%");
-                    surface.style.setProperty("--spot-y", (y * 100).toFixed(1) + "%");
-                }, { passive: true });
-                surface.addEventListener("pointerleave", function () {
-                    surface.style.setProperty("--tilt-x", "0deg");
-                    surface.style.setProperty("--tilt-y", "0deg");
-                }, { passive: true });
-            });
-        }
-    }
+const S=[...document.querySelectorAll('section[data-n]')];
+function go(){if(!S.length)return;const n=decodeURIComponent(location.hash.slice(1));const c=S.find(s=>s.dataset.n===n)||S[0];
+S.forEach(s=>s.hidden=s!==c);document.querySelectorAll('aside a[href^="#"]').forEach(a=>a.getAttribute('href')==='#'+c.dataset.n?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'));scrollTo(0,0)}
+addEventListener('hashchange',go);go();
+if(!document.querySelector('.aegis-landing-page')){
+(function(){
+const still=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const $=s=>[...document.querySelectorAll(s)];
+/* panels */
+const cards=$('.card,.aegis-card,.aegis-auth-card,.aegis-stat,.aegis-table-wrap,.aegis-callout,.aegis-empty,.aegis-risk-banner,.aegis-scanner-tile,.aegis-notification,.aegis-timeline-item,.alert,.modal-content,.panel,.tile').filter(c=>!c.matches('.card-body,.card-header,.card-footer,.card-title,.card-text,.aegis-card-title')&&!c.parentElement.closest('.ag-card')&&(c.classList.add('ag-card'),true));
+if(still)return;
+cards.forEach(c=>{
+ if(c.querySelector('form,input,textarea,select,table')||c.offsetHeight>520)return;
+ c.classList.add('ag-tilt');
+ c.addEventListener('pointermove',e=>{if(e.pointerType!=='mouse')return;const r=c.getBoundingClientRect(),x=(e.clientX-r.left)/r.width,y=(e.clientY-r.top)/r.height;
+  c.style.setProperty('--ry',(x-.5)*10+'deg');c.style.setProperty('--rx',(.5-y)*10+'deg');c.style.setProperty('--px',x*100+'%');c.style.setProperty('--py',y*100+'%')});
+ c.addEventListener('pointerleave',()=>['--rx','--ry','--px','--py'].forEach(p=>c.style.removeProperty(p)));
+});
+/* reveal on scroll */
+if('IntersectionObserver'in window){
+ const io=new IntersectionObserver(list=>list.filter(e=>e.isIntersecting).forEach((e,i)=>{const el=e.target;io.unobserve(el);el.style.setProperty('--delay',i*.07+'s');el.classList.replace('ag-wait','ag-in');
+  el.addEventListener('animationend',ev=>{if(ev.target===el)el.classList.remove('ag-in')})}),{threshold:.08});
+ new Set([...cards,...$('main h1,main h2,main table,main form')]).forEach(el=>{if(el.parentElement.closest('.ag-card'))return;el.classList.add('ag-wait');io.observe(el)});
+}
+$('input[type=file]').forEach(f=>{['dragenter','dragover'].forEach(n=>f.addEventListener(n,()=>f.classList.add('ag-drag')));['dragleave','drop'].forEach(n=>f.addEventListener(n,()=>f.classList.remove('ag-drag')))});
+/* 3D particle field and floor grid */
+if(!document.querySelector('.aegis-landing-page')){
+const cv=document.createElement('canvas');cv.id='ag-bg';cv.setAttribute('aria-hidden','true');document.body.prepend(cv);
+const g=cv.getContext('2d'),N=innerWidth<700?45:110;
+const P=Array.from({length:N},()=>({x:Math.random()*2-1,y:Math.random()*2-1,z:Math.random()}));
+let W,H,mx=0,my=0,last=0;
+function size(){W=cv.width=innerWidth;H=cv.height=innerHeight}size();addEventListener('resize',size);
+addEventListener('pointermove',e=>{mx=e.clientX/W-.5;my=e.clientY/H-.5});
+function draw(t){
+ requestAnimationFrame(draw);if(t-last<32)return;last=t;
+ g.clearRect(0,0,W,H);
+ const hz=H*.62;g.lineWidth=1;g.strokeStyle='rgba(255,90,78,.13)';g.beginPath();
+ for(let i=-10;i<=10;i++){g.moveTo(W/2-mx*40,hz);g.lineTo(W/2+i*W*.16,H)}
+ for(let i=0;i<9;i++){const k=((i+(t/1600)%1)/9)**2.2,y=hz+(H-hz)*k;g.moveTo(0,y);g.lineTo(W,y)}
+ g.stroke();
+ P.forEach((p,i)=>{p.z-=.0022;if(p.z<.05)p.z=1;const s=.45/p.z,x=W/2+(p.x-mx*.3)*W*.45*s,y=H/2+(p.y-my*.3)*H*.45*s;
+  g.fillStyle=i%3?'rgba(244,241,234,'+(1-p.z)*.6+')':'rgba(255,90,78,'+(1-p.z)+')';g.beginPath();g.arc(x,y,Math.min(3,s*1.2),0,7);g.fill()});
+}
+requestAnimationFrame(draw);
+}
 })();
+}
+
+const still2=matchMedia('(prefers-reduced-motion: reduce)').matches;
+let tx=0,ty=0;const cvs=document.createElement('canvas');cvs.id='gl';
+const stage=document.querySelector('.stage');
+function place(){const host=document.querySelector('section:not([hidden]) .host');if(host)host.appendChild(cvs)}
+addEventListener('hashchange',place);place();
+addEventListener('pointermove',e=>{tx=e.clientX/innerWidth*2-1;ty=e.clientY/innerHeight*2-1});
+/* 3D glass shield: raw WebGL, no library */
+(function(){
+const cv=document.getElementById('gl');if(!cv)return;const gl=cv.getContext('webgl',{premultipliedAlpha:true,antialias:false});
+if(!gl)return;
+const fs=`precision highp float;
+uniform vec2 R;uniform float T;uniform vec2 M;
+mat3 rot;
+float sh0(vec2 p){float x=abs(p.x),y=p.y;float d=y>.15?x-.82:length(vec2(x+.52,y-.15))-1.34;
+ vec2 q=vec2(d,y-.9);return length(max(q,0.))+min(max(q.x,q.y),0.);}
+float sh(vec2 p){return sh0((p-vec2(0.,.0))*1.13)/1.13-.1;}
+float map(vec3 p){float d=sh(p.xy);vec2 e=vec2(p.x/.95,(p.y+.05)/1.2);float k=clamp(1.-dot(e,e),0.,1.);float h=.1+.2*k;
+ vec2 w=vec2(d+.07,abs(p.z)-h+.07);return length(max(w,0.))+min(max(w.x,w.y),0.)-.07;}
+vec3 nor(vec3 p){vec2 e=vec2(.004,-.004);return normalize(e.xyy*map(p+e.xyy)+e.yyx*map(p+e.yyx)+e.yxy*map(p+e.yxy)+e.xxx*map(p+e.xxx));}
+vec3 env(vec3 d){vec3 c=mix(vec3(.04,.055,.11),vec3(.14,.18,.3),d.y*.5+.5);
+ vec3 co=vec3(1.,.353,.306),pe=vec3(.957,.945,.918);
+ c+=co*1.5*pow(max(dot(d,normalize(vec3(-.8,-.45,.35))),0.),9.);
+ c+=co*2.0*pow(max(dot(d,normalize(vec3(.95,.1,-.25))),0.),14.);
+ c+=pe*1.3*pow(max(dot(d,normalize(vec3(-.45,.75,.5))),0.),38.);
+ c+=pe*.55*smoothstep(.05,.0,abs(d.x-.62))*smoothstep(-.3,.4,d.y);
+ c+=co*.8*smoothstep(.07,.0,abs(d.y+.6));
+ c+=pe*.5*smoothstep(.09,.0,abs(d.x*.8+d.y-.25))*step(0.,d.z);
+ c+=co*.7*smoothstep(.16,.0,abs(d.x*.7-d.y-.55));return c;}
+float seg(vec2 p,vec2 a,vec2 b){vec2 pa=p-a,ba=b-a;return length(pa-ba*clamp(dot(pa,ba)/dot(ba,ba),0.,1.));}
+float chk(vec2 p){return min(seg(p,vec2(-.34,.08),vec2(-.08,-.19)),seg(p,vec2(-.08,-.19),vec2(.38,.33)));}
+void main(){
+ vec2 uv=(gl_FragCoord.xy*2.-R)/R.y;
+ float a=sin(T*.5)*.45+M.x*.45,b=sin(T*.37)*.08-M.y*.25;
+ rot=mat3(cos(a),0.,sin(a),0.,1.,0.,-sin(a),0.,cos(a))*mat3(1.,0.,0.,0.,cos(b),-sin(b),0.,sin(b),cos(b));
+ vec3 ro=vec3(0.,0.,4.2),rd=normalize(vec3(uv,-2.7));
+ ro=ro*rot;rd=rd*rot;ro.y-=sin(T*.9)*.04;
+ float t=2.6,near=9.;bool hit=false;
+ for(int i=0;i<100;i++){float d=map(ro+rd*t);near=min(near,d);if(d<.0015){hit=true;break;}t+=d*.75;if(t>6.)break;}
+ vec3 co=vec3(1.,.353,.306);vec4 o=vec4(0.);
+ if(hit){
+  vec3 p=ro+rd*t,n=nor(p);float f=.14+.86*pow(1.-max(dot(-rd,n),0.),3.);
+  vec3 r=refract(rd,n,1./1.42),q=p-n*.006;float glow=0.;
+  for(int i=0;i<48;i++){float d=-map(q);if(d<.0015)break;float s=max(d*.8,.012);q+=r*s;
+   float k=chk(q.xy);glow+=s*(exp(-k*k*900.)*14.+exp(-k*14.)*1.2)*exp(-q.z*q.z*120.);}
+  vec3 n2=-nor(q),out_=refract(r,n2,1.42);if(dot(out_,out_)<.01)out_=reflect(r,n2);
+  vec3 c=env(rot*out_)*vec3(.95,.97,1.08);
+  c=mix(c,env(rot*reflect(rd,n)),clamp(f,0.,1.));
+  c+=co*glow*1.5;
+  vec3 wn=rot*n,wv=rot*(-rd),L=normalize(vec3(-.55,.65,.7));
+  c+=vec3(.957,.945,.918)*(pow(max(dot(wn,normalize(L+wv)),0.),60.)*.8+pow(max(dot(wn,normalize(L+wv)),0.),8.)*.12);
+  c+=co*pow(max(dot(wn,normalize(normalize(vec3(.8,-.5,.35))+wv)),0.),10.)*.6;
+  float rim=sh(p.xy);c+=co*.5*exp(-abs(rim+.11)*55.);
+  float sc=p.y-(mod(T*.55,3.2)-1.6);c+=co*exp(-sc*sc*500.)*.55;
+  o=vec4(c,1.);
+ } else { float g=exp(-near*9.)*.45;o=vec4(co*g,g); }
+ /* orbit ring */
+ vec2 e=vec2(uv.x,(uv.y+.02-uv.x*.12)*3.6);float rr=abs(length(e)-1.08);
+ float an=atan(e.y,e.x);float tail=pow(fract((an-T*.8)/6.2831),5.);
+ float ring=exp(-rr*rr*1600.)*(.18+tail*1.1)*smoothstep(1.02,.82,abs(uv.x));
+ if(!(hit&&e.y>0.)){o.rgb+=mix(vec3(.957,.945,.918),co,.6)*ring;o.a=clamp(o.a+ring,0.,1.);}
+ gl_FragColor=vec4(min(o.rgb,vec3(o.a)),o.a);
+}`;
+function mk(type,src){const s=gl.createShader(type);gl.shaderSource(s,src);gl.compileShader(s);
+ if(!gl.getShaderParameter(s,gl.COMPILE_STATUS))console.error(gl.getShaderInfoLog(s));return s}
+const pr=gl.createProgram();
+gl.attachShader(pr,mk(gl.VERTEX_SHADER,'attribute vec2 p;void main(){gl_Position=vec4(p,0.,1.);}'));
+gl.attachShader(pr,mk(gl.FRAGMENT_SHADER,fs));gl.linkProgram(pr);
+if(!gl.getProgramParameter(pr,gl.LINK_STATUS))return;
+gl.useProgram(pr);
+gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer());gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,3,-1,-1,3]),gl.STATIC_DRAW);
+const loc=gl.getAttribLocation(pr,'p');gl.enableVertexAttribArray(loc);gl.vertexAttribPointer(loc,2,gl.FLOAT,false,0,0);
+const U=n=>gl.getUniformLocation(pr,n),uR=U('R'),uT=U('T'),uM=U('M');
+stage.classList.add('live');
+let mx=0,my=0,seen=true,q=Math.min((devicePixelRatio||1)*1.35,2),slow=0,last=0;
+function draw(ms){
+ const w=Math.round(cv.clientWidth*q),h=Math.round(cv.clientHeight*q);
+ if(cv.width!==w||cv.height!==h){cv.width=w;cv.height=h;gl.viewport(0,0,w,h)}
+ mx+=(tx-mx)*.05;my+=(ty-my)*.05;
+ gl.uniform2f(uR,w,h);gl.uniform1f(uT,still2?.6:ms/1000);gl.uniform2f(uM,mx,my);gl.drawArrays(gl.TRIANGLES,0,3)}
+function loop(ms){if(seen){draw(ms);
+  if(last&&ms-last>34)slow++;else slow=Math.max(0,slow-1);
+  if(slow>30&&q>.6){q*=.8;slow=0}}
+ last=ms;requestAnimationFrame(loop)}
+new IntersectionObserver(e=>seen=e[0].isIntersecting).observe(cv);
+if(still2){draw(0);addEventListener('resize',()=>draw(0))}else requestAnimationFrame(loop);
+})();
+
+(function(){
+const o=document.createElement('div');o.id='orbs';o.innerHTML=[[90,'78%','8%','9s'],[46,'22%','72%','7s'],[130,'62%','78%','12s'],[30,'45%','12%','6s']].map(([s,x,y,t])=>`<i style="--s:${s}px;--x:${x};--y:${y};--t:${t}"></i>`).join('');
+const g=document.createElement('div');g.id='glow';document.body.prepend(o,g);
+addEventListener('pointermove',e=>g.style.translate=e.clientX+'px '+e.clientY+'px');
+if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+function count(){document.querySelectorAll('section:not([hidden]) b.big').forEach(el=>{const end=+(el.dataset.v??=el.textContent);if(!(end>4))return;const t0=performance.now();
+ (function f(t){const k=Math.min(1,(t-t0)/1200);el.textContent=Math.round(end*(1-(1-k)**3));if(k<1)requestAnimationFrame(f)})(t0)})}
+addEventListener('hashchange',count);count();
+})();
+
+}

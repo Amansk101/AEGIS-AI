@@ -47,6 +47,19 @@
     <div class="d-flex flex-wrap gap-2">
       <a class="btn btn-sm btn-aegis-ghost" href="{% url 'scanner:centre' %}"><i class="bi bi-grid me-1"></i>{% trans "All Scanners" %}</a>
       <a class="btn btn-sm btn-aegis-ghost" href="{% url 'scanner:history' %}"><i class="bi bi-clock-history me-1"></i>{% trans "History" %}</a>
+      {% if kind == "message" %}
+        <div class="o chat" aria-hidden="true"><i></i><i></i><i></i></div>
+      {% elif kind == "url" %}
+        <div class="o globe" aria-hidden="true"><i style="--a:0deg"></i><i style="--a:30deg"></i><i style="--a:60deg"></i><i style="--a:90deg"></i><i style="--a:120deg"></i><i style="--a:150deg"></i><i class="eq"></i></div>
+      {% elif kind == "screenshot" %}
+        <div class="o scan" aria-hidden="true"><i></i></div>
+      {% elif kind == "upi" %}
+        <div class="o coin" aria-hidden="true">₹</div>
+      {% elif kind == "qr" %}
+        <div class="o cube" aria-hidden="true"><i class="f0"></i><i class="f1"></i><i class="f2"></i><i class="f3"></i><i class="f4"></i><i class="f5"></i></div>
+      {% else %}
+        <div class="o wave" aria-hidden="true"><i style="--d:-0.00s"></i><i style="--d:-0.11s"></i><i style="--d:-0.22s"></i><i style="--d:-0.33s"></i><i style="--d:-0.44s"></i><i style="--d:-0.55s"></i><i style="--d:-0.66s"></i><i style="--d:-0.77s"></i><i style="--d:-0.88s"></i><i style="--d:-0.99s"></i><i style="--d:-1.10s"></i><i style="--d:-1.21s"></i><i style="--d:-1.32s"></i><i style="--d:-1.43s"></i></div>
+      {% endif %}
     </div>
   </div>
   <nav class="aegis-scanner-switcher" aria-label="{% trans 'Scanner switcher' %}">
