@@ -27,5 +27,13 @@
     </a>
 </div>
 
+<div class="card d-flex flex-row align-items-center gap-3">
+    <div class="doc" aria-hidden="true"></div>
+    <div>
+        <h2>{{ scan.reference_id }}</h2>
+        <p class="m mb-0">{{ scan.get_scan_type_display }} · {{ scan.created_at|date:"d M Y, H:i" }}</p>
+    </div>
+</div>
+
 {% include "reports/_report_body.html" %}
 {% endblock %}

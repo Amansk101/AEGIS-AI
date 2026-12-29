@@ -32,14 +32,10 @@
 <div class="aegis-card mt-4">
     <div class="row align-items-center g-4">
         <div class="col-md-4 d-flex align-items-center justify-content-center justify-content-md-start gap-3">
-            <div class="aegis-ring-wrap" data-ring-gauge data-score-target="{{ result.risk_score }}">
-                <svg class="aegis-ring-svg" viewBox="0 0 120 120" aria-hidden="true">
-                    <circle class="aegis-ring-track" cx="60" cy="60" r="52"></circle>
-                    <circle class="aegis-ring-progress is-{{ result.risk_level|lower }}" cx="60" cy="60" r="52"></circle>
-                </svg>
-                <div class="aegis-ring-center">
-                    <span class="aegis-ring-number" data-ring-number>{{ result.risk_score }}</span>
-                    <span class="aegis-ring-sub">/ 100</span>
+            <div class="dial" style="--s:{{ result.risk_score }};background:conic-gradient(var(--coral) calc(var(--s)*1%),rgba(244,241,234,.1) 0)" role="img" aria-label="{{ result.get_risk_level_display }} risk, {{ result.risk_score }} out of 100">
+                <div aria-live="polite">
+                    <b class="big" data-v="{{ result.risk_score }}">{{ result.risk_score }}</b>
+                    <span>{{ result.get_risk_level_display }} risk</span>
                 </div>
             </div>
             <div>

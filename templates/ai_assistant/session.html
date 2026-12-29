@@ -34,7 +34,7 @@
     <div class="aegis-chat">
         <div class="aegis-chat-log">
             {% for message in chat_messages %}
-                <div class="aegis-chat-msg {% if message.is_user %}is-user{% else %}is-assistant{% endif %}{% if message.is_error %} is-error{% endif %}">
+                <div class="aegis-chat-msg bub {% if message.is_user %}me is-user{% else %}is-assistant{% endif %}{% if message.is_error %} is-error{% endif %}">
                     {{ message.content|assistant_markdown|safe }}
                     {% if message.safety_note %}
                         <div class="aegis-muted text-small mt-2">
