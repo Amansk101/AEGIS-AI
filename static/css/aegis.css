@@ -44,6 +44,8 @@
 html { scroll-behavior: smooth; }
 
 body {
+    position: relative;
+    isolation: isolate;
     background-color: var(--aegis-bg);
     color: var(--aegis-white);
     font-family: var(--aegis-font);
@@ -1138,6 +1140,83 @@ body.aegis-public {
     .aegis-table-wrap tbody tr:hover { box-shadow: none; }
 }
 @media (prefers-reduced-motion: reduce) { .aegis-table-wrap tbody tr { transition: none; } }
+
+/* Approved inner-page preview: ambient 2D floor, particles, orbs and pointer glow. */
+.aegis-ambient-layer { position: fixed; z-index: -1; inset: 0; overflow: hidden; pointer-events: none; }
+.aegis-ambient-canvas { position: absolute; inset: 0; display: block; width: 100%; height: 100%; opacity: .48; }
+.aegis-ambient-orbs { position: absolute; inset: 0; overflow: hidden; }
+.aegis-ambient-orbs i { position: absolute; display: block; width: var(--orb-size); height: var(--orb-size); left: var(--orb-x); top: var(--orb-y); border-radius: 50%; opacity: .24; background: radial-gradient(circle at 30% 28%, #F4F1EA, #FF5A4E 22%, #1C2540 72%); filter: blur(1px); animation: aegis-orb-drift var(--orb-time) ease-in-out infinite alternate; }
+@keyframes aegis-orb-drift { to { transform: translate3d(32px,-50px,0) scale(1.12); } }
+.aegis-ambient-glow { position: absolute; top: 0; left: 0; width: 480px; height: 480px; border-radius: 50%; opacity: .8; background: radial-gradient(circle, rgba(255,90,78,.12), transparent 66%); transform: translate(-50%,-50%); transition: transform 180ms ease-out; }
+.aegis-ambient-fallback { background-image: radial-gradient(ellipse at 14% 8%, rgba(255,90,78,.1), transparent 36%), radial-gradient(ellipse at 84% 74%, rgba(244,241,234,.035), transparent 42%); }
+.aegis-ambient-fallback .aegis-ambient-canvas { display: none; }
+.aegis-ambient-fallback .aegis-ambient-orbs i { opacity: .12; }
+
+/* Coral edge light and shine use the reference's conic-border treatment. */
+@property --aegis-card-angle { syntax: '<angle>'; inherits: false; initial-value: 0deg; }
+.aegis-card { position: relative; isolation: isolate; }
+.aegis-card::before { content: ""; position: absolute; z-index: 3; inset: -1px; padding: 1.5px; border-radius: inherit; background: conic-gradient(from var(--aegis-card-angle), transparent 70%, rgba(255,90,78,.9), rgba(244,241,234,.72), transparent); -webkit-mask: linear-gradient(#141B2D 0 0) content-box, linear-gradient(#141B2D 0 0); -webkit-mask-composite: xor; mask-composite: exclude; opacity: .52; pointer-events: none; animation: aegis-card-edge-turn 7s linear infinite; }
+.aegis-card:hover::before { opacity: .9; }
+@keyframes aegis-card-edge-turn { to { --aegis-card-angle: 360deg; } }
+.btn-aegis, .btn-aegis-gold { position: relative; overflow: hidden; border-radius: 999px; transform: translateY(-2px); box-shadow: 0 5px 0 rgba(20,27,45,.6), 0 12px 24px rgba(255,90,78,.1); }
+.btn-aegis::after, .btn-aegis-gold::after { content: ""; position: absolute; top: 0; bottom: 0; left: -60%; width: 38%; background: linear-gradient(100deg, transparent, rgba(244,241,234,.32), transparent); animation: aegis-button-shine 4s ease-in-out infinite; pointer-events: none; }
+.btn-aegis:hover, .btn-aegis-gold:hover { transform: translateY(-4px); box-shadow: 0 7px 0 rgba(20,27,45,.6), 0 16px 30px rgba(255,90,78,.24); }
+.btn-aegis:active, .btn-aegis-gold:active { transform: translateY(2px); box-shadow: 0 2px 0 rgba(20,27,45,.6); }
+@keyframes aegis-button-shine { 0%,35% { left: -60%; } 70%,100% { left: 130%; } }
+
+/* Dashboard hero: preview's glass shield paired with live account actions. */
+.aegis-dashboard-hero { display: grid; grid-template-columns: minmax(0,1.05fr) minmax(320px,.95fr); align-items: center; gap: 1rem; min-height: 350px; padding: clamp(1.25rem,3vw,2.2rem); border: 1px solid rgba(255,90,78,.26); border-radius: 20px; background: radial-gradient(ellipse at 83% 44%, rgba(255,90,78,.12), transparent 36%), linear-gradient(135deg, rgba(34,45,67,.94), rgba(20,27,45,.84)); }
+.aegis-dashboard-hero-copy { position: relative; z-index: 2; max-width: 580px; }
+.aegis-dashboard-hero-copy h2 { max-width: 18ch; font-size: clamp(1.8rem,3.6vw,3.15rem); line-height: 1.03; letter-spacing: -.04em; }
+.aegis-dashboard-hero-copy > p { max-width: 45ch; margin-top: .9rem; }
+.aegis-dashboard-hero-points { display: flex; flex-wrap: wrap; gap: .6rem 1.1rem; margin-top: 1.15rem; color: var(--aegis-muted); font-size: .76rem; }
+.aegis-dashboard-hero-points i { color: var(--aegis-cyan); }
+.aegis-dashboard-hero-actions { display: flex; flex-wrap: wrap; gap: .65rem; margin-top: 1.25rem; }
+.aegis-dashboard-shield-stage { width: min(100%,420px); aspect-ratio: 1 / .86; min-height: 270px; }
+.aegis-dashboard-shield-stage::before { inset: 14%; }
+.aegis-dashboard-shield-stage .aegis-shield-fallback { inset: 20%; }
+.aegis-dashboard-shield-stage #aegisShieldGL { inset: -4%; width: 108%; height: 108%; }
+.aegis-dashboard-orbit-chip { position: absolute; z-index: 2; display: inline-flex; align-items: center; gap: .45rem; padding: .55rem .75rem; border: 1px solid rgba(244,241,234,.16); border-radius: 12px; background: rgba(28,37,64,.84); color: var(--aegis-white); font-size: .68rem; box-shadow: 0 12px 24px rgba(20,27,45,.35), inset 0 1px rgba(244,241,234,.06); backdrop-filter: blur(10px); animation: aegis-chip-float 7s ease-in-out infinite; }
+.aegis-dashboard-orbit-chip i { color: var(--aegis-cyan); }
+.aegis-dashboard-orbit-chip-one { top: 7%; left: 0; --chip-depth: 16px; }
+.aegis-dashboard-orbit-chip-two { top: 39%; right: -1%; --chip-depth: -18px; animation-delay: -2s; }
+.aegis-dashboard-orbit-chip-three { bottom: 9%; left: 5%; --chip-depth: 24px; animation-delay: -4s; }
+.aegis-dashboard-shield-caption { position: absolute; right: 3%; bottom: 1%; color: var(--aegis-muted); font-size: .63rem; }
+
+/* Depth chart is built from real risk-band totals in the dashboard template. */
+.aegis-dashboard-bars-card { padding: 1.45rem 1.6rem; }
+.aegis-dashboard-bars { display: grid; grid-template-columns: repeat(5,minmax(0,1fr)); align-items: end; gap: clamp(.55rem,2vw,1.4rem); min-height: 205px; padding: 1rem .4rem .25rem; perspective: 850px; }
+.aegis-dashboard-bar-item { display: grid; grid-template-rows: 150px auto auto; justify-items: center; align-items: end; gap: .35rem; min-width: 0; color: var(--aegis-muted); font-size: .7rem; }
+.aegis-dashboard-bar-well { position: relative; display: flex; width: min(58px,72%); height: 100%; align-items: end; justify-content: center; border-bottom: 1px solid rgba(244,241,234,.14); transform-style: preserve-3d; }
+.aegis-dashboard-bar { --bar-color: var(--aegis-cyan); position: relative; display: block; width: 58%; height: var(--bar-height); min-height: 3px; border-radius: 7px 7px 2px 2px; background: linear-gradient(90deg, color-mix(in srgb,var(--bar-color),#141B2D 18%),var(--bar-color) 58%,#FFB0A8); box-shadow: 0 7px 14px rgba(20,27,45,.35), 0 0 14px rgba(255,90,78,.1); transform: translateZ(8px); transform-origin: bottom; animation: aegis-bar-rise 680ms cubic-bezier(.2,.8,.2,1) both; }
+.aegis-dashboard-bar::before { content: ""; position: absolute; left: 100%; top: 4px; width: 9px; height: calc(100% - 4px); border-radius: 0 4px 4px 0; background: linear-gradient(180deg,rgba(20,27,45,.24),rgba(20,27,45,.64)); transform: skewY(-35deg); transform-origin: left top; }
+.aegis-dashboard-bar::after { content: ""; position: absolute; left: 4px; top: -7px; width: calc(100% - 4px); height: 8px; border-radius: 4px 4px 0 0; background: #FFB0A8; transform: skewX(-42deg); transform-origin: left bottom; }
+.aegis-dashboard-bar-item.is-low .aegis-dashboard-bar { --bar-color: #F4F1EA; }
+.aegis-dashboard-bar-item.is-medium .aegis-dashboard-bar { --bar-color: #FFB0A8; }
+.aegis-dashboard-bar-item.is-high .aegis-dashboard-bar { --bar-color: #FF8178; }
+.aegis-dashboard-bar-item.is-critical .aegis-dashboard-bar { --bar-color: #FF5A4E; }
+.aegis-dashboard-bar-item.is-review .aegis-dashboard-bar { --bar-color: #A9B0C3; }
+.aegis-dashboard-bar-label { max-width: 100%; overflow-wrap: anywhere; text-align: center; }
+.aegis-dashboard-bar-item strong { color: var(--aegis-white); font-size: .82rem; }
+@keyframes aegis-bar-rise { from { opacity: .35; transform: translateZ(8px) scaleY(.08); } }
+
+@media (max-width: 767.98px) {
+    .aegis-dashboard-hero { grid-template-columns: 1fr; gap: .25rem; padding: 1.1rem; }
+    .aegis-dashboard-shield-stage { width: min(100%,360px); min-height: 240px; }
+    .aegis-dashboard-orbit-chip { font-size: .61rem; padding: .48rem .58rem; }
+    .aegis-dashboard-bars-card { padding: 1rem; }
+    .aegis-dashboard-bars { gap: .25rem; min-height: 180px; }
+    .aegis-dashboard-bar-item { grid-template-rows: 125px auto auto; font-size: .61rem; }
+    .aegis-dashboard-bar-well { width: 66%; }
+    .aegis-dashboard-bar::before { width: 6px; }
+    .aegis-dashboard-bar::after { top: -5px; height: 6px; }
+}
+@media (prefers-reduced-motion: reduce) {
+    .aegis-ambient-orbs i, .aegis-card::before, .btn-aegis::after, .btn-aegis-gold::after, .aegis-dashboard-orbit-chip, .aegis-dashboard-bar { animation: none !important; }
+    .aegis-ambient-glow { transition: none; }
+    .aegis-dashboard-bar { transform: none; }
+}
+@media print { .aegis-ambient-layer { display: none !important; } }
 .aegis-scanner-header { position: relative; isolation: isolate; overflow: hidden; }
 .aegis-scanner-header::before { content: ""; position: absolute; z-index: -1; width: 190px; height: 190px; right: 8%; top: -122px; border: 1px solid rgba(255,129,120,.22); border-radius: 50%; box-shadow: 0 0 0 20px rgba(255,129,120,.035), 0 0 0 42px rgba(244,241,234,.02); }
 .aegis-scanner-header .aegis-feature-icon { transform: perspective(220px) rotateY(-12deg) rotateX(4deg); box-shadow: 0 9px 20px rgba(20, 27, 45, .24), inset 0 1px rgba(244,241,234,.18); }

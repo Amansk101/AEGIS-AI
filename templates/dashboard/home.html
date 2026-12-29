@@ -1,73 +1,125 @@
 ﻿{% extends "app_base.html" %}
-{% load humanize i18n %}
+{% load humanize i18n static %}
 
 {% block title %}{% trans "Dashboard" %} Â· AEGIS AI{% endblock %}
 {% block topbar_title %}{% trans "Dashboard" %}{% endblock %}
 {% block topbar_subtitle %}<span class="aegis-muted text-small">{% trans "Your scan activity at a glance" %}</span>{% endblock %}
 
 {% block app_content %}
-<section class="aegis-dashboard-welcome mb-4">
-    <div>
+<section class="aegis-dashboard-hero aegis-dashboard-welcome mb-4" aria-labelledby="dashboard-hero-title">
+    <div class="aegis-dashboard-hero-copy">
         <span class="aegis-hero-eyebrow"><i class="bi bi-activity"></i> {% trans "Security overview" %}</span>
-        <h2 class="mb-1 mt-2">{% trans "Welcome back," %} {{ request.user.profile.display }}</h2>
-        <p class="aegis-muted mb-0">{% trans "Your activity and risk signals, in one clear view." %}</p>
+        <h2 id="dashboard-hero-title" class="mb-1 mt-2">{% trans "Welcome back," %} {{ request.user.profile.display }}</h2>
+        <p class="aegis-muted mb-0">{% trans "Your scans and risk signals, explained in one private workspace." %}</p>
+        <div class="aegis-dashboard-hero-points" aria-label="{% trans 'AEGIS AI platform capabilities' %}">
+            <span><i class="bi bi-shield-check" aria-hidden="true"></i> {% trans "Explainable results" %}</span>
+            <span><i class="bi bi-lock" aria-hidden="true"></i> {% trans "Private scan history" %}</span>
+        </div>
+        <div class="aegis-dashboard-hero-actions">
+            <a class="btn btn-aegis" href="{% url 'scanner:centre' %}"><i class="bi bi-plus-lg me-2"></i>{% trans "Start a scan" %}</a>
+            <a class="btn btn-aegis-ghost" href="{% url 'reports:index' %}"><i class="bi bi-file-earmark-text me-2"></i>{% trans "Open reports" %}</a>
+        </div>
     </div>
-    <a class="btn btn-aegis" href="{% url 'scanner:centre' %}"><i class="bi bi-plus-lg me-2"></i>{% trans "Start a scan" %}</a>
+    <div class="aegis-dashboard-shield-stage aegis-shield-stage" data-aegis-shield-stage>
+        <div class="aegis-shield-fallback" aria-hidden="true"><i class="bi bi-shield-fill-check"></i></div>
+        <canvas id="aegisShieldGL" aria-label="{% trans 'Rotating glass cybersecurity shield' %}" role="img"></canvas>
+        <span class="aegis-dashboard-orbit-chip aegis-dashboard-orbit-chip-one"><i class="bi bi-chat-square-text" aria-hidden="true"></i> {% trans "Message analysis" %}</span>
+        <span class="aegis-dashboard-orbit-chip aegis-dashboard-orbit-chip-two"><i class="bi bi-link-45deg" aria-hidden="true"></i> {% trans "URL checks" %}</span>
+        <span class="aegis-dashboard-orbit-chip aegis-dashboard-orbit-chip-three"><i class="bi bi-currency-rupee" aria-hidden="true"></i> {% trans "UPI Shield" %}</span>
+        <span class="aegis-dashboard-shield-caption">{% trans "One risk engine · six scan tools" %}</span>
+    </div>
 </section>
 
 <div class="row g-3 mb-4">
     <div class="col-6 col-md-4 col-xl-2">
         <div class="aegis-stat">
             <div class="aegis-stat-label">{% trans "Total scans" %}</div>
-            <div class="aegis-stat-value">{{ total_scans|intcomma }}</div>
+            <div class="aegis-stat-value" data-count-up="{{ total_scans }}">{{ total_scans|intcomma }}</div>
             <div class="aegis-stat-foot">{% trans "All submitted" %}</div>
         </div>
     </div>
     <div class="col-6 col-md-4 col-xl-2">
         <div class="aegis-stat aegis-stat-accent is-low">
             <div class="aegis-stat-label">{% trans "Low risk" %}</div>
-            <div class="aegis-stat-value">{{ low_count|intcomma }}</div>
+            <div class="aegis-stat-value" data-count-up="{{ low_count }}">{{ low_count|intcomma }}</div>
             <div class="aegis-stat-foot">{% trans "0â€“19 score" %}</div>
         </div>
     </div>
     <div class="col-6 col-md-4 col-xl-2">
         <div class="aegis-stat aegis-stat-accent is-medium">
             <div class="aegis-stat-label">{% trans "Medium risk" %}</div>
-            <div class="aegis-stat-value">{{ medium_count|intcomma }}</div>
+            <div class="aegis-stat-value" data-count-up="{{ medium_count }}">{{ medium_count|intcomma }}</div>
             <div class="aegis-stat-foot">{% trans "20â€“44 score" %}</div>
         </div>
     </div>
     <div class="col-6 col-md-4 col-xl-2">
         <div class="aegis-stat aegis-stat-accent is-high">
             <div class="aegis-stat-label">{% trans "High risk" %}</div>
-            <div class="aegis-stat-value">{{ high_only_count|intcomma }}</div>
+            <div class="aegis-stat-value" data-count-up="{{ high_only_count }}">{{ high_only_count|intcomma }}</div>
             <div class="aegis-stat-foot">{% trans "45â€“69 score" %}</div>
         </div>
     </div>
     <div class="col-6 col-md-4 col-xl-2">
         <div class="aegis-stat aegis-stat-accent is-critical">
             <div class="aegis-stat-label">{% trans "Critical risk" %}</div>
-            <div class="aegis-stat-value">{{ critical_count|intcomma }}</div>
+            <div class="aegis-stat-value" data-count-up="{{ critical_count }}">{{ critical_count|intcomma }}</div>
             <div class="aegis-stat-foot">{% trans "70â€“100 score" %}</div>
         </div>
     </div>
     <div class="col-6 col-md-4 col-xl-2">
         <div class="aegis-stat aegis-stat-accent is-review">
             <div class="aegis-stat-label">{% trans "Needs review" %}</div>
-            <div class="aegis-stat-value">{{ review_count|intcomma }}</div>
+            <div class="aegis-stat-value" data-count-up="{{ review_count }}">{{ review_count|intcomma }}</div>
             <div class="aegis-stat-foot">{% trans "Inconclusive" %}</div>
         </div>
     </div>
     <div class="col-6 col-md-4 col-xl-2">
         <div class="aegis-stat aegis-stat-accent">
             <div class="aegis-stat-label">{% trans "Safe URLs" %}</div>
-            <div class="aegis-stat-value">{{ safe_url_count|intcomma }}</div>
+            <div class="aegis-stat-value" data-count-up="{{ safe_url_count }}">{{ safe_url_count|intcomma }}</div>
             <div class="aegis-stat-foot">{% trans "Low risk URL scans" %}</div>
         </div>
     </div>
 </div>
 
 {% if has_data %}
+<section class="aegis-card aegis-dashboard-bars-card mb-4" aria-labelledby="dashboard-risk-bars-title">
+    <div class="d-flex flex-wrap align-items-end justify-content-between gap-2 mb-3">
+        <div>
+            <span class="aegis-hero-eyebrow"><i class="bi bi-bar-chart-line" aria-hidden="true"></i> {% trans "Your real scan data" %}</span>
+            <h2 id="dashboard-risk-bars-title" class="aegis-card-title mt-2 mb-1">{% trans "Risk bands at a glance" %}</h2>
+            <p class="aegis-muted text-small mb-0">{% trans "Bar height shows each band's share of your completed scans. Counts are live records." %}</p>
+        </div>
+        <span class="aegis-chip">{{ total_scans|intcomma }} {% trans "completed scans" %}</span>
+    </div>
+    {% if total_scans %}
+        <div class="aegis-dashboard-bars" role="img" aria-label="{% trans 'Three-dimensional bars showing your real scan counts by risk band' %}">
+            <div class="aegis-dashboard-bar-item is-low">
+                <div class="aegis-dashboard-bar-well"><span class="aegis-dashboard-bar" style="--bar-height:{% widthratio low_count total_scans 100 %}%"></span></div>
+                <span class="aegis-dashboard-bar-label">{% trans "Low" %}</span><strong>{{ low_count|intcomma }}</strong>
+            </div>
+            <div class="aegis-dashboard-bar-item is-medium">
+                <div class="aegis-dashboard-bar-well"><span class="aegis-dashboard-bar" style="--bar-height:{% widthratio medium_count total_scans 100 %}%"></span></div>
+                <span class="aegis-dashboard-bar-label">{% trans "Medium" %}</span><strong>{{ medium_count|intcomma }}</strong>
+            </div>
+            <div class="aegis-dashboard-bar-item is-high">
+                <div class="aegis-dashboard-bar-well"><span class="aegis-dashboard-bar" style="--bar-height:{% widthratio high_only_count total_scans 100 %}%"></span></div>
+                <span class="aegis-dashboard-bar-label">{% trans "High" %}</span><strong>{{ high_only_count|intcomma }}</strong>
+            </div>
+            <div class="aegis-dashboard-bar-item is-critical">
+                <div class="aegis-dashboard-bar-well"><span class="aegis-dashboard-bar" style="--bar-height:{% widthratio critical_count total_scans 100 %}%"></span></div>
+                <span class="aegis-dashboard-bar-label">{% trans "Critical" %}</span><strong>{{ critical_count|intcomma }}</strong>
+            </div>
+            <div class="aegis-dashboard-bar-item is-review">
+                <div class="aegis-dashboard-bar-well"><span class="aegis-dashboard-bar" style="--bar-height:{% widthratio review_count total_scans 100 %}%"></span></div>
+                <span class="aegis-dashboard-bar-label">{% trans "Needs review" %}</span><strong>{{ review_count|intcomma }}</strong>
+            </div>
+        </div>
+    {% else %}
+        <div class="aegis-empty"><p class="aegis-muted mb-0">{% trans "No completed scan counts to chart yet." %}</p></div>
+    {% endif %}
+</section>
+
 <div class="aegis-card mb-4">
     <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
         <div>
@@ -239,6 +291,7 @@
 {% endblock %}
 
 {% block extra_js %}
+<script src="{% static 'js/aegis-shield.js' %}" defer></script>
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
 {% if has_data %}
 {{ level_chart|json_script:"level-chart-data" }}
