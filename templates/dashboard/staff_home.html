@@ -1,7 +1,7 @@
 ﻿{% extends "app_base.html" %}
 {% load humanize %}
 
-{% block title %}Admin Overview Â· AEGIS AI{% endblock %}
+{% block title %}Admin Overview · AEGIS AI{% endblock %}
 {% block topbar_title %}Admin Overview{% endblock %}
 {% block topbar_subtitle %}<span class="aegis-muted text-small">Platform-wide activity and moderation queue</span>{% endblock %}
 
@@ -134,7 +134,7 @@
                                         {% if scan.result %}
                                             <span class="aegis-risk-chip risk-{{ scan.result.risk_level|lower }}">{{ scan.result.get_risk_level_display }}</span>
                                         {% else %}
-                                            <span class="aegis-muted">â€”</span>
+                                            <span class="aegis-muted">—</span>
                                         {% endif %}
                                     </td>
                                     <td class="aegis-muted">{{ scan.created_at|date:"d M Y, H:i" }}</td>
@@ -204,7 +204,7 @@
                         <strong>{{ entry.action_label }}</strong>
                         <span class="aegis-muted text-small">{{ entry.created_at|date:"d M Y, H:i" }}</span>
                     </div>
-                    <div class="aegis-muted text-small">{{ entry.actor_label|default:"anonymous" }} Â· {{ entry.description }}</div>
+                    <div class="aegis-muted text-small">{{ entry.actor_label|default:"anonymous" }} · {{ entry.description }}</div>
                 </div>
             {% endfor %}
         </div>
@@ -214,7 +214,7 @@
 </div>
 
 <p class="aegis-muted text-small mt-3 mb-0">
-    These analytics reflect platform activity counts (scans, users and reports) â€” not detection accuracy.
+    These analytics reflect platform activity counts (scans, users and reports) — not detection accuracy.
 </p>
 {% endblock %}
 

@@ -1,14 +1,14 @@
 ﻿{% extends "app_base.html" %}
 {% load humanize %}
 
-{% block title %}Scan Analytics Â· AEGIS AI{% endblock %}
+{% block title %}Scan Analytics · AEGIS AI{% endblock %}
 {% block topbar_title %}Scan Analytics{% endblock %}
 {% block topbar_subtitle %}<span class="aegis-muted text-small">Activity across the last {{ meta.trend_days }} days</span>{% endblock %}
 
 {% block app_content %}
 <div class="aegis-card mb-4">
     <p class="aegis-muted text-small mb-0">
-        Trend window: last <strong>{{ meta.trend_days }}</strong> days Â· Generated
+        Trend window: last <strong>{{ meta.trend_days }}</strong> days · Generated
         {{ meta.generated_at|date:"d M Y, H:i" }}. All figures are counts of recorded platform activity.
     </p>
 </div>

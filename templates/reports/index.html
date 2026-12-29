@@ -35,7 +35,7 @@
         <div class="col-md-2 d-flex gap-2">
             <button class="btn btn-aegis flex-grow-1" type="submit">{% trans "Apply" %}</button>
             <a class="btn btn-aegis-ghost" href="{% url 'reports:index' %}" aria-label="{% trans 'Reset filters' %}">
-                <i class="bi bi-arrow-counterclockwise"></i>
+                {% trans "Reset" %}
             </a>
         </div>
     </form>

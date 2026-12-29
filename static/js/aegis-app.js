@@ -1,5 +1,5 @@
 if(!document.body.classList.contains('aegis-print-view')){
-/* AEGIS AI â€” progressive enhancement helpers (vanilla JS only). */
+/* AEGIS AI — progressive enhancement helpers (vanilla JS only). */
 (function () {
     "use strict";
 
@@ -101,7 +101,7 @@ if(!document.body.classList.contains('aegis-print-view')){
             sidebarNav.addEventListener("scroll", function () {
                 window.sessionStorage.setItem(SCROLL_KEY, String(sidebarNav.scrollTop));
             }, { passive: true });
-        } catch (e) { /* sessionStorage unavailable â€” ignore */ }
+        } catch (e) { /* sessionStorage unavailable — ignore */ }
     }
 
     /* --------------------------------------------------------- auto-dismiss */
@@ -127,7 +127,7 @@ if(!document.body.classList.contains('aegis-print-view')){
                 if (nameTarget) nameTarget.textContent = "";
                 return;
             }
-            if (nameTarget) nameTarget.textContent = file.name + " Â· " + formatBytes(file.size);
+            if (nameTarget) nameTarget.textContent = file.name + " · " + formatBytes(file.size);
             if (!preview) return;
             const kind = (file.type || "").split("/")[0];
             if (kind === "image") {
@@ -195,7 +195,7 @@ if(!document.body.classList.contains('aegis-print-view')){
                 const showing = input.type === "text";
                 input.type = showing ? "password" : "text";
                 passwordToggle.setAttribute("aria-label", showing ? "Show password" : "Hide password");
-                passwordToggle.innerHTML = showing ? '<i class="bi bi-eye"></i>' : '<i class="bi bi-eye-slash"></i>';
+                passwordToggle.textContent = showing ? "Show" : "Hide";
             }
             return;
         }
@@ -438,7 +438,7 @@ if(!document.body.classList.contains('aegis-print-view')){
     attachLiveHint("#id_url", function (val) {
         if (/^https?:\/\//i.test(val) || /^[a-z0-9.-]+\.[a-z]{2,}/i.test(val)) {
             return /^http:\/\//i.test(val)
-                ? "Unencrypted HTTP link detected â€” structural checks will inspect host and path."
+                ? "Unencrypted HTTP link detected — structural checks will inspect host and path."
                 : "Valid URL structure ready for static analysis (never visited by server).";
         }
         return "Tip: Include full URL (e.g. https://example.com/verify).";
