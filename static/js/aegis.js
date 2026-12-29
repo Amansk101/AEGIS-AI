@@ -5,6 +5,37 @@
     const doc = document;
     const prefersReducedMotion = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
+    /* Count only values emitted by the backend; reduced motion shows the final value immediately. */
+    doc.querySelectorAll("[data-count-up]").forEach(function (element) {
+        const target = Math.max(0, parseInt(element.getAttribute("data-count-up"), 10) || 0);
+        const formatter = new Intl.NumberFormat("en-IN");
+        function renderFinal() { element.textContent = formatter.format(target); }
+        function animateCount() {
+            if (element.dataset.counted === "true") return;
+            element.dataset.counted = "true";
+            if (prefersReducedMotion) { renderFinal(); return; }
+            const started = performance.now();
+            const duration = 900;
+            function frame(now) {
+                const progress = Math.min(1, (now - started) / duration);
+                const eased = 1 - Math.pow(1 - progress, 3);
+                element.textContent = formatter.format(Math.round(target * eased));
+                if (progress < 1) window.requestAnimationFrame(frame);
+            }
+            window.requestAnimationFrame(frame);
+        }
+        if ("IntersectionObserver" in window && !prefersReducedMotion) {
+            const counterObserver = new IntersectionObserver(function (entries) {
+                if (!entries[0].isIntersecting) return;
+                counterObserver.disconnect();
+                animateCount();
+            }, { threshold: .45 });
+            counterObserver.observe(element);
+        } else {
+            animateCount();
+        }
+    });
+
     /* ------------------------------------------------------ floating navbar */
     const publicNav = doc.querySelector("[data-aegis-nav]");
     if (publicNav) {
@@ -432,7 +463,7 @@
                 revealObserver.observe(item);
             });
 
-            const ambientMotion = doc.querySelectorAll(".aegis-home-particles, .aegis-hero-shield3d, .aegis-auth-orbit, .aegis-scanner-header, .aegis-chat-log, .aegis-typing, .aegis-error-card");
+            const ambientMotion = doc.querySelectorAll(".aegis-home-particles, .aegis-hero-shield3d, .aegis-auth-orbit, .aegis-scanner-header, .aegis-chat-log, .aegis-typing, .aegis-error-card, .aegis-card");
             const motionObserver = new IntersectionObserver(function (entries) {
                 entries.forEach(function (entry) {
                     entry.target.classList.toggle("aegis-motion-paused", !entry.isIntersecting);
