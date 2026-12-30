@@ -2,11 +2,16 @@
 {% load i18n %}
 
 {% block title %}{% trans "Report" %} {{ scan.reference_id }} · AEGIS AI{% endblock %}
+{% block breadcrumb_label %}{% trans "Analysis report" %}{% endblock %}
 {% block topbar_title %}{% trans "Analysis report" %}{% endblock %}
 {% block topbar_subtitle %}<span class="aegis-muted text-small">{% trans "Reference" %} <span class="aegis-mono">{{ scan.reference_id }}</span></span>{% endblock %}
+{% block topbar_actions %}
+    <a class="btn btn-aegis-ghost" href="{% url 'scanner:history' %}"><i class="bi bi-arrow-left"></i>{% trans "History" %}</a>
+    <a class="btn btn-aegis" href="{% url 'reports:pdf' reference_id=scan.reference_id %}"><i class="bi bi-file-earmark-pdf"></i>{% trans "PDF" %}</a>
+{% endblock %}
 
 {% block app_content %}
-<div class="aegis-card aegis-risk-banner is-{{ result.risk_level|lower }}">
+<div class="aegis-card aegis-risk-banner is-{{ result.risk_level|lower }} mb-4">
     <div class="d-flex flex-wrap justify-content-between align-items-start gap-3">
         <div>
             <span class="aegis-chip mb-2"><i class="bi bi-hash"></i> <span class="aegis-mono">{{ scan.reference_id }}</span></span>
@@ -23,36 +28,38 @@
                 </span>
             </div>
         </div>
-        <div class="text-end">
-            <span class="aegis-risk-chip risk-{{ result.risk_level|lower }}">{{ result.get_risk_level_display }}</span>
-        </div>
+        <span class="aegis-risk-chip risk-{{ result.risk_level|lower }}">{{ result.get_risk_level_display }}</span>
     </div>
 </div>
 
-<div class="aegis-card mt-4">
+<div class="aegis-card mb-4">
     <div class="row align-items-center g-4">
-        <div class="col-md-4 d-flex align-items-center justify-content-center justify-content-md-start gap-3">
-            <div class="dial" style="--s:{{ result.risk_score }};background:conic-gradient(var(--coral) calc(var(--s)*1%),rgba(244,241,234,.1) 0)" role="img" aria-label="{{ result.get_risk_level_display }} risk, {{ result.risk_score }} out of 100">
-                <div aria-live="polite">
-                    <b class="big" data-v="{{ result.risk_score }}">{{ result.risk_score }}</b>
-                    <span>{{ result.get_risk_level_display }} risk</span>
+        <div class="col-md-auto d-flex justify-content-center">
+            <div class="aegis-risk-gauge is-{{ result.risk_level|lower }}" data-ag-risk-gauge data-ag-score="{{ result.risk_score }}" role="img" aria-label="{{ result.get_risk_level_display }} risk, {{ result.risk_score }} out of 100">
+                <svg viewBox="0 0 176 176" aria-hidden="true">
+                    <circle class="aegis-risk-gauge-track" cx="88" cy="88" r="72"></circle>
+                    <circle class="aegis-risk-gauge-fill" cx="88" cy="88" r="72"></circle>
+                </svg>
+                <div class="aegis-risk-gauge-center" aria-live="polite">
+                    <strong data-ag-score-label>{{ result.risk_score }}</strong>
+                    <span>{{ result.get_risk_level_display }}</span>
                 </div>
             </div>
-            <div>
-                <div class="aegis-gauge-caption">{% trans "Risk score" %}</div>
-                <span class="aegis-risk-chip risk-{{ result.risk_level|lower }} mt-1">{{ result.get_risk_level_display }}</span>
-            </div>
         </div>
-        <div class="col-md-8">
-            <div class="aegis-meter">
+        <div class="col-md">
+            <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-2">
+                <span class="aegis-stat-label">{% trans "Risk Score & Evidence Confidence" %}</span>
+                <span class="aegis-chip"><i class="bi bi-shield-check"></i>{{ result.indicator_count }} {% trans "indicator" %}{{ result.indicator_count|pluralize }}</span>
+            </div>
+            <div class="aegis-meter mb-2">
                 <div class="aegis-meter-bar is-{{ result.risk_level|lower }}" style="width: {{ result.risk_score }}%"></div>
             </div>
-            <div class="d-flex flex-wrap justify-content-between gap-2 mt-2">
-                <span class="aegis-muted text-small">{% trans "Evidence confidence" %}: {{ result.confidence_percent }}%</span>
-                <span class="aegis-muted text-small">{{ result.indicator_count }} {% trans "indicator" %}{{ result.indicator_count|pluralize }}</span>
+            <div class="d-flex flex-wrap justify-content-between gap-2 text-small aegis-muted mb-3">
+                <span>{% trans "Risk score" %}: <strong class="text-white">{{ result.risk_score }}/100</strong></span>
+                <span>{% trans "Evidence confidence" %}: <strong class="text-white">{{ result.confidence_percent }}%</strong></span>
             </div>
             {% if result.summary %}
-                <p class="mt-3 mb-0">{{ result.summary }}</p>
+                <p class="mb-0">{{ result.summary }}</p>
             {% endif %}
         </div>
     </div>
@@ -228,35 +235,23 @@
 <div class="aegis-card mt-4">
     <h2 class="aegis-card-title"><i class="bi bi-clipboard-check me-2 aegis-cyan"></i>{% trans "Evidence & Investigation Timeline" %}</h2>
     {% if evidence_items %}
-        <div class="aegis-timeline mb-3">
+        <div class="aegis-timeline">
             {% for item in evidence_items %}
                 <div class="aegis-timeline-item {% if item.severity == 'CRITICAL' %}is-critical{% elif item.severity == 'HIGH' or item.severity == 'MEDIUM' %}is-warning{% else %}is-success{% endif %}">
                     <div class="d-flex flex-wrap justify-content-between align-items-center gap-2">
                         <strong>{{ item.label }}</strong>
                         <span class="aegis-sev aegis-sev-{{ item.severity|lower }}">{{ item.severity }} (+{{ item.weight }})</span>
                     </div>
-                    <div class="aegis-muted text-small">{{ item.get_source_display }} · {{ item.get_category_display }}</div>
+                    <div class="aegis-muted text-small mt-1">{{ item.get_source_display }} · {{ item.get_category_display }}</div>
+                    {% if item.description %}
+                        <p class="aegis-muted text-small mb-0 mt-2">{{ item.description }}</p>
+                    {% endif %}
+                    {% if item.snippet %}
+                        <div class="aegis-snippet mt-2">{{ item.snippet }}</div>
+                    {% endif %}
                 </div>
             {% endfor %}
         </div>
-        {% for item in evidence_items %}
-            <div class="aegis-indicator">
-                <div class="aegis-indicator-head">
-                    <strong>{{ item.label }}</strong>
-                    <span class="aegis-sev aegis-sev-{{ item.severity|lower }}">{{ item.severity }}</span>
-                </div>
-                {% if item.description %}
-                    <p class="aegis-muted text-small mb-0 mt-1">{{ item.description }}</p>
-                {% endif %}
-                {% if item.snippet %}
-                    <div class="aegis-snippet mt-2">{{ item.snippet }}</div>
-                {% endif %}
-                <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mt-2">
-                    <span class="aegis-muted text-small">{{ item.get_source_display }} · {{ item.get_category_display }}</span>
-                    <span class="aegis-chip">+{{ item.weight }}</span>
-                </div>
-            </div>
-        {% endfor %}
     {% else %}
         <div class="aegis-empty">
             <i class="bi bi-clipboard"></i>

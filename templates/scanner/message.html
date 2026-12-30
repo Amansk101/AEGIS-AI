@@ -2,12 +2,13 @@
 {% load i18n %}
 
 {% block title %}{% trans "Message Intelligence" %} · AEGIS AI{% endblock %}
+{% block breadcrumb_label %}{% trans "Message Scanner" %}{% endblock %}
 {% block topbar_title %}{% trans "Message Intelligence" %}{% endblock %}
 {% block topbar_subtitle %}<span class="aegis-muted text-small">{% trans "SMS, WhatsApp, e-mail, bank alerts and chat messages" %}</span>{% endblock %}
 
 {% block app_content %}
 {% include "scanner/_scanner_header.html" with kind="message" heading="Message Intelligence" subtitle="Detect SMS, WhatsApp, email, KYC, digital arrest & OTP scams with deterministic heuristics." %}
-<div class="row g-4">
+<div class="row g-4 align-items-start">
     <div class="col-lg-7">
         <div class="aegis-card">
             <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">

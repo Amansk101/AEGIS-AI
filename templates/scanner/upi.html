@@ -2,12 +2,13 @@
 {% load i18n %}
 
 {% block title %}{% trans "UPI Shield" %} · AEGIS AI{% endblock %}
+{% block breadcrumb_label %}{% trans "UPI Shield" %}{% endblock %}
 {% block topbar_title %}{% trans "UPI Shield" %}{% endblock %}
 {% block topbar_subtitle %}<span class="aegis-muted text-small">{% trans "UPI IDs, collect requests and payment pressure" %}</span>{% endblock %}
 
 {% block app_content %}
 {% include "scanner/_scanner_header.html" with kind="upi" heading="UPI Shield" subtitle="Check suspicious VPA handles, fake bank support VPAs, and collect-request PIN/OTP manipulation." %}
-<div class="row g-4">
+<div class="row g-4 align-items-start">
     <div class="col-lg-7">
         <div class="aegis-card">
             <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">

@@ -2,6 +2,7 @@
 {% load i18n %}
 
 {% block title %}{% trans "Scan History" %} · AEGIS AI{% endblock %}
+{% block breadcrumb_label %}{% trans "Scan History" %}{% endblock %}
 {% block topbar_title %}{% trans "Scan History" %}{% endblock %}
 {% block topbar_subtitle %}<span class="aegis-muted text-small">{% trans "Every scan you have submitted, newest first" %}</span>{% endblock %}
 
@@ -9,12 +10,12 @@
 <div class="aegis-card mb-4">
     <h2 class="aegis-card-title mb-3"><i class="bi bi-funnel me-2 aegis-cyan"></i>{% trans "Search & Filter" %}</h2>
     <form method="get" class="row g-3 align-items-end">
-        <div class="col-md-4">
+        <div class="col-12 col-lg-4">
             <label class="form-label" for="q">{% trans "Search" %}</label>
             <input type="text" class="form-control" id="q" name="q" value="{{ query }}"
                    placeholder="{% trans 'Reference ID, label or preview…' %}">
         </div>
-        <div class="col-sm-6 col-md-3">
+        <div class="col-sm-6 col-lg-3">
             <label class="form-label" for="type">{% trans "Scan type" %}</label>
             <select class="form-select" id="type" name="type">
                 <option value="">{% trans "All types" %}</option>
@@ -23,7 +24,7 @@
                 {% endfor %}
             </select>
         </div>
-        <div class="col-sm-6 col-md-3">
+        <div class="col-sm-6 col-lg-3">
             <label class="form-label" for="risk">{% trans "Risk level" %}</label>
             <select class="form-select" id="risk" name="risk">
                 <option value="">{% trans "All levels" %}</option>
@@ -32,12 +33,12 @@
                 {% endfor %}
             </select>
         </div>
-        <div class="col-md-2 d-flex gap-2">
-            <button class="btn btn-aegis flex-grow-1" type="submit">
-                <i class="bi bi-funnel me-1"></i>{% trans "Apply" %}
+        <div class="col-12 col-lg-auto ms-lg-auto d-flex gap-2">
+            <button class="btn btn-aegis" type="submit">
+                <i class="bi bi-funnel"></i>{% trans "Apply" %}
             </button>
             <a class="btn btn-aegis-ghost" href="{% url 'scanner:history' %}" aria-label="{% trans 'Reset filters' %}">
-                <i class="bi bi-arrow-counterclockwise"></i>
+                {% trans "Reset" %}
             </a>
         </div>
     </form>

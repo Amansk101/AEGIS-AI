@@ -1,6 +1,7 @@
 ﻿{% extends "app_base.html" %}
 
-{% block title %}Threat Intelligence Graph Â· AEGIS AI{% endblock %}
+{% block title %}Threat Intelligence Graph · AEGIS AI{% endblock %}
+{% block breadcrumb_label %}Threat Graph{% endblock %}
 {% block topbar_title %}Threat Intelligence Relationship Graph{% endblock %}
 {% block topbar_subtitle %}<span class="aegis-muted text-small">Live entity map built strictly from recorded scans, indicators, domains, UPI IDs, and risk categories.</span>{% endblock %}
 
@@ -10,8 +11,8 @@
     <div class="col-lg-5">
       <label class="form-label small aegis-muted mb-1" for="graphSearchInput">Search entities</label>
       <div class="input-group">
-        <span class="input-group-text bg-dark border-secondary text-secondary"><i class="bi bi-search" aria-hidden="true"></i></span>
-        <input id="graphSearchInput" type="search" class="form-control" value="{{ query }}" placeholder="Filter by scan ref, domain, UPI ID, or category">
+        <span class="input-group-text bg-dark border-secondary text-secondary" aria-hidden="true">⌕</span>
+        <input id="graphSearchInput" type="search" class="form-control" value="{{ query }}" placeholder="Filter scan ref, domain, UPI…">
         <button id="graphSearchBtn" class="btn btn-aegis" type="button">Filter</button>
       </div>
     </div>
@@ -24,9 +25,9 @@
           {% endfor %}
         </div>
         <div class="btn-group btn-group-sm" role="group" aria-label="Zoom controls">
-          <button type="button" class="btn btn-aegis-ghost" id="graphZoomOut" title="Zoom out"><i class="bi bi-dash-lg"></i></button>
+          <button type="button" class="btn btn-aegis-ghost" id="graphZoomOut" title="Zoom out" aria-label="Zoom out">−</button>
           <button type="button" class="btn btn-aegis-ghost" id="graphZoomReset" title="Reset view">Reset</button>
-          <button type="button" class="btn btn-aegis-ghost" id="graphZoomIn" title="Zoom in"><i class="bi bi-plus-lg"></i></button>
+          <button type="button" class="btn btn-aegis-ghost" id="graphZoomIn" title="Zoom in" aria-label="Zoom in">+</button>
         </div>
       </div>
     </div>
@@ -72,11 +73,11 @@
       <hr class="my-3">
       <h3 class="h6 mb-2">Relationship Legend</h3>
       <ul class="small text-muted ps-3 mb-0">
-        <li><code>CONTAINS_URL</code> â€” URL extracted from scan payload</li>
-        <li><code>HOSTS_DOMAIN</code> â€” Registrable domain resolved statically</li>
-        <li><code>USES_UPI</code> â€” Payment handle observed in scan</li>
-        <li><code>RAISED_CATEGORY</code> â€” Triggered risk detector category</li>
-        <li><code>MATCHES_INDICATOR</code> â€” Matched verified database indicator</li>
+        <li><code>CONTAINS_URL</code> — URL extracted from scan payload</li>
+        <li><code>HOSTS_DOMAIN</code> — Registrable domain resolved statically</li>
+        <li><code>USES_UPI</code> — Payment handle observed in scan</li>
+        <li><code>RAISED_CATEGORY</code> — Triggered risk detector category</li>
+        <li><code>MATCHES_INDICATOR</code> — Matched verified database indicator</li>
       </ul>
     </div>
   </div>
@@ -146,7 +147,7 @@
     while (viewport.firstChild) viewport.removeChild(viewport.firstChild);
     var nodes = payload.nodes || [];
     var edges = payload.edges || [];
-    statsText.textContent = (payload.summary ? payload.summary.node_count : nodes.length) + " nodes Â· " +
+    statsText.textContent = (payload.summary ? payload.summary.node_count : nodes.length) + " nodes · " +
       (payload.summary ? payload.summary.edge_count : edges.length) + " edges";
 
     if (!nodes.length) {
@@ -192,7 +193,7 @@
       text.setAttribute("text-anchor", "middle");
       text.setAttribute("fill", "#F4F1EA");
       text.setAttribute("font-size", "10");
-      text.textContent = n.label.length > 22 ? n.label.slice(0, 22) + "â€¦" : n.label;
+      text.textContent = n.label.length > 22 ? n.label.slice(0, 22) + "…" : n.label;
       g.appendChild(text);
 
       g.addEventListener("mouseenter", function (evt) {

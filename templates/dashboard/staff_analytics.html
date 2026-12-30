@@ -1,14 +1,15 @@
 ﻿{% extends "app_base.html" %}
 {% load humanize %}
 
-{% block title %}Scan Analytics Â· AEGIS AI{% endblock %}
+{% block title %}Scan Analytics · AEGIS AI{% endblock %}
+{% block breadcrumb_label %}Analytics{% endblock %}
 {% block topbar_title %}Scan Analytics{% endblock %}
 {% block topbar_subtitle %}<span class="aegis-muted text-small">Activity across the last {{ meta.trend_days }} days</span>{% endblock %}
 
 {% block app_content %}
 <div class="aegis-card mb-4">
     <p class="aegis-muted text-small mb-0">
-        Trend window: last <strong>{{ meta.trend_days }}</strong> days Â· Generated
+        Trend window: last <strong>{{ meta.trend_days }}</strong> days · Generated
         {{ meta.generated_at|date:"d M Y, H:i" }}. All figures are counts of recorded platform activity.
     </p>
 </div>
@@ -109,14 +110,14 @@
 {% endblock %}
 
 {% block extra_js %}
-<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js" defer></script>
 {{ level_chart|json_script:"level-chart-data" }}
 {{ trend_chart|json_script:"trend-chart-data" }}
 {{ type_chart|json_script:"type-chart-data" }}
 {{ indicator_chart|json_script:"indicator-chart-data" }}
 {{ category_chart|json_script:"category-chart-data" }}
 <script>
-document.addEventListener('DOMContentLoaded', function () {
+window.addEventListener('load', function () {
     var charts = window.AegisCharts;
     if (!charts || !window.Chart) return;
 
@@ -133,7 +134,7 @@ document.addEventListener('DOMContentLoaded', function () {
             datasets: [{
                 data: level.values,
                 backgroundColor: charts.riskColors,
-                borderColor: '#1B2438',
+                borderColor: '#141B2D',
                 borderWidth: 2
             }]
         },
@@ -147,8 +148,8 @@ document.addEventListener('DOMContentLoaded', function () {
             datasets: [{
                 label: 'Scans',
                 data: trend.values,
-                borderColor: charts.palette.cyan,
-                backgroundColor: 'rgba(34, 211, 238, 0.16)',
+                borderColor: charts.palette.coral,
+                backgroundColor: 'rgba(255, 90, 78, 0.16)',
                 fill: true,
                 tension: 0.3,
                 pointRadius: 2

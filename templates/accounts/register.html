@@ -28,7 +28,7 @@
             <div class="row g-3">
                 {% include "partials/_field.html" with field=form.full_name %}
                 {% include "partials/_field.html" with field=form.email %}
-                <div class="col-12 aegis-password-wrap">{% include "partials/_field.html" with field=form.password1 wrapper="" %}<button type="button" class="aegis-password-toggle" data-toggle-password aria-label="Show password"><i class="bi bi-eye"></i></button></div>
+                <div class="col-12 aegis-password-wrap">{% include "partials/_field.html" with field=form.password1 wrapper="" %}<button type="button" class="aegis-password-toggle" data-toggle-password aria-label="Show password">Show</button></div>
                 {% include "partials/_field.html" with field=form.password2 %}
                 {% include "partials/_field.html" with field=form.accept_terms %}
             </div>

@@ -2,93 +2,307 @@
 {% load humanize i18n static %}
 
 {% block title %}{% trans "Dashboard" %} · AEGIS AI{% endblock %}
-{% block topbar_title %}{% trans "Dashboard" %}{% endblock %}
-{% block topbar_subtitle %}{% trans "Your scans at a glance." %}{% endblock %}
+{% block breadcrumb_label %}{% trans "Dashboard" %}{% endblock %}
+{% block topbar_title %}{% trans "Security Dashboard" %}{% endblock %}
+{% block topbar_subtitle %}{% trans "Live scan activity, threat distribution and quick analysis tools." %}{% endblock %}
+{% block topbar_actions %}
+    <a class="btn btn-aegis" href="{% url 'scanner:centre' %}"><i class="bi bi-shield-plus"></i>{% trans "New scan" %}</a>
+    <a class="btn btn-aegis-ghost" href="{% url 'reports:index' %}"><i class="bi bi-file-earmark-text"></i>{% trans "Reports" %}</a>
+{% endblock %}
 
 {% block app_content %}
-<section id="v-Dashboard" data-n="Dashboard" aria-label="{% trans 'Dashboard' %}">
-
-    <div class="card hero3d">
-        <div>
-            <h2>{% trans "Your shield is watching." %}</h2>
-            <p class="m">{% trans "Review your scan activity and open a tool to check something suspicious." %}</p>
-            <a class="btn btn-primary" href="{% url 'scanner:centre' %}">{% trans "Start a scan" %}</a>
-        </div>
-        <div class="stage host">
-            <div class="fallback" aria-hidden="true"></div>
-            <span class="sat" style="top:8%;left:0">{% trans "Message analysis" %}</span>
-            <span class="sat" style="top:45%;right:0;animation-delay:-2s">{% trans "URL checks" %}</span>
-            <span class="sat" style="bottom:6%;left:12%;animation-delay:-3s">{% trans "UPI checks" %}</span>
-        </div>
-    </div>
-
-    <div class="g g3">
-        <div class="card">
-            <p class="m">{% trans "Total scans" %}</p>
-            <b class="big" data-v="{{ total_scans }}">{{ total_scans|intcomma }}</b>
-        </div>
-        <div class="card">
-            <p class="m">{% trans "High or critical" %}</p>
-            <b class="big" data-v="{{ high_risk_count }}">{{ high_risk_count|intcomma }}</b>
-        </div>
-        <div class="card">
-            <p class="m">{% trans "Needs review" %}</p>
-            <b class="big" data-v="{{ review_count }}">{{ review_count|intcomma }}</b>
-        </div>
-    </div>
-
-    <div class="g g2">
-        <div class="card">
-            <h3>{% trans "Scans over the last 14 days" %}</h3>
-            {% if has_data %}
-                <div class="bars" role="img" aria-label="{% trans 'Real scan counts for the last 14 days' %}">
-                    {% for value in trend_chart.values %}
-                        <i style="--h:{% widthratio value total_scans 100 %}%" title="{{ value }}" aria-label="{{ value }}"></i>
-                    {% endfor %}
-                </div>
+<section class="aegis-card aegis-dash-hero" aria-label="{% trans 'Security overview' %}">
+    <div>
+        <span class="aegis-dash-hero-eyebrow">
+            <span class="aegis-status-dot" aria-hidden="true"></span>
+            {% if high_risk_count > 0 %}
+                {% trans "Active threat findings recorded" %}
             {% else %}
-                <p class="m">{% trans "No scan activity yet." %}</p>
+                {% trans "Protection engine active" %}
             {% endif %}
-        </div>
-        <div class="card">
-            <h3>{% trans "Quick scan" %}</h3>
-            <p>
-                <a class="btn btn-primary" href="{% url 'scanner:message' %}">{% trans "Check a message" %}</a>
-                <a class="btn btn-primary" href="{% url 'scanner:url' %}">{% trans "Check a link" %}</a>
-            </p>
-            <div class="o shield" aria-hidden="true">✓</div>
+        </span>
+        <h2>{% trans "Welcome back," %} {{ user.profile.display|default:user.email|truncatechars:26 }}</h2>
+        <p>{% trans "Monitor suspicious messages, links, screenshots, UPI requests, QR codes and voice calls through one explainable deterministic risk engine." %}</p>
+        <div class="d-flex flex-wrap gap-2">
+            <a class="btn btn-aegis" href="{% url 'scanner:centre' %}"><i class="bi bi-shield-check"></i>{% trans "Start a scan" %}</a>
+            <a class="btn btn-aegis-ghost" href="{% url 'ai_assistant:home' %}"><i class="bi bi-robot"></i>{% trans "Ask AI assistant" %}</a>
+            <a class="btn btn-aegis-ghost" href="{% url 'scanner:history' %}"><i class="bi bi-clock-history"></i>{% trans "View history" %}</a>
         </div>
     </div>
-
-    <div class="card">
-        <div class="sc">
-            <table>
-                <thead>
-                    <tr>
-                        <th>{% trans "Scan" %}</th>
-                        <th>{% trans "Band" %}</th>
-                        <th>{% trans "Time" %}</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    {% for scan in recent_scans %}
-                        <tr>
-                            <td><a href="{% url 'scanner:result' reference_id=scan.reference_id %}">{{ scan.get_scan_type_display }}</a></td>
-                            <td>
-                                {% if scan.result %}
-                                    {{ scan.result.get_risk_level_display }}
-                                {% else %}
-                                    {{ scan.get_status_display }}
-                                {% endif %}
-                            </td>
-                            <td>{{ scan.created_at|date:"d M Y, H:i" }}</td>
-                        </tr>
-                    {% empty %}
-                        <tr><td colspan="3">{% trans "No scans recorded yet." %}</td></tr>
-                    {% endfor %}
-                </tbody>
-            </table>
-        </div>
+    <div class="aegis-dash-hero-stage" data-ag-shield aria-hidden="true">
+        <div class="aegis-orbit-ring"></div>
+        <div class="aegis-orbit-ring is-outer"></div>
+        <div class="fallback"></div>
+        <span class="sat" style="top:8%;left:0">{% trans "Message" %}</span>
+        <span class="sat" style="top:44%;right:0">{% trans "URL Shield" %}</span>
+        <span class="sat" style="bottom:8%;left:8%">{% trans "UPI Guard" %}</span>
     </div>
 </section>
+
+<div class="row g-3 mb-4">
+    <div class="col-sm-6 col-xl-3">
+        <div class="aegis-stat">
+            <div class="aegis-stat-head">
+                <span class="aegis-stat-label">{% trans "Total scans" %}</span>
+                <span class="aegis-stat-icon"><i class="bi bi-shield-check" aria-hidden="true"></i></span>
+            </div>
+            <div class="aegis-stat-value">{{ total_scans|intcomma }}</div>
+            <div class="aegis-stat-foot">{% trans "Recorded in your account" %}</div>
+        </div>
+    </div>
+    <div class="col-sm-6 col-xl-3">
+        <div class="aegis-stat aegis-stat-accent is-critical">
+            <div class="aegis-stat-head">
+                <span class="aegis-stat-label">{% trans "High & critical" %}</span>
+                <span class="aegis-stat-icon"><i class="bi bi-exclamation-triangle" aria-hidden="true"></i></span>
+            </div>
+            <div class="aegis-stat-value">{{ high_risk_count|intcomma }}</div>
+            <div class="aegis-stat-foot">{{ critical_count|intcomma }} {% trans "critical" %} · {{ high_only_count|intcomma }} {% trans "high" %}</div>
+        </div>
+    </div>
+    <div class="col-sm-6 col-xl-3">
+        <div class="aegis-stat aegis-stat-accent is-medium">
+            <div class="aegis-stat-head">
+                <span class="aegis-stat-label">{% trans "Needs review" %}</span>
+                <span class="aegis-stat-icon"><i class="bi bi-search" aria-hidden="true"></i></span>
+            </div>
+            <div class="aegis-stat-value">{{ review_count|intcomma }}</div>
+            <div class="aegis-stat-foot">{{ medium_count|intcomma }} {% trans "medium risk findings" %}</div>
+        </div>
+    </div>
+    <div class="col-sm-6 col-xl-3">
+        <div class="aegis-stat aegis-stat-accent is-low">
+            <div class="aegis-stat-head">
+                <span class="aegis-stat-label">{% trans "Low-risk URLs" %}</span>
+                <span class="aegis-stat-icon"><i class="bi bi-link-45deg" aria-hidden="true"></i></span>
+            </div>
+            <div class="aegis-stat-value">{{ safe_url_count|intcomma }}</div>
+            <div class="aegis-stat-foot">{{ low_count|intcomma }} {% trans "total low-risk scans" %}</div>
+        </div>
+    </div>
+</div>
+
+<section class="aegis-card mb-4" aria-label="{% trans 'Quick scan actions' %}">
+    <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
+        <h2 class="aegis-card-title mb-0"><i class="bi bi-lightning-charge" aria-hidden="true"></i>{% trans "Quick scan modules" %}</h2>
+        <a class="btn btn-sm btn-aegis-ghost" href="{% url 'scanner:centre' %}">{% trans "Open Scan Centre" %} <i class="bi bi-arrow-right"></i></a>
+    </div>
+    <div class="aegis-quick-grid">
+        <a class="aegis-quick-tile" href="{% url 'scanner:message' %}">
+            <i class="bi bi-chat-square-text" aria-hidden="true"></i>
+            <strong>{% trans "Message" %}</strong>
+            <span>{% trans "SMS, WhatsApp, KYC" %}</span>
+        </a>
+        <a class="aegis-quick-tile" href="{% url 'scanner:url' %}">
+            <i class="bi bi-link-45deg" aria-hidden="true"></i>
+            <strong>{% trans "URL" %}</strong>
+            <span>{% trans "Phishing link checks" %}</span>
+        </a>
+        <a class="aegis-quick-tile" href="{% url 'scanner:screenshot' %}">
+            <i class="bi bi-image" aria-hidden="true"></i>
+            <strong>{% trans "Screenshot" %}</strong>
+            <span>{% trans "OCR fraud analysis" %}</span>
+        </a>
+        <a class="aegis-quick-tile" href="{% url 'scanner:upi' %}">
+            <i class="bi bi-currency-rupee" aria-hidden="true"></i>
+            <strong>{% trans "UPI Shield" %}</strong>
+            <span>{% trans "VPA & collect checks" %}</span>
+        </a>
+        <a class="aegis-quick-tile" href="{% url 'scanner:qr' %}">
+            <i class="bi bi-qr-code-scan" aria-hidden="true"></i>
+            <strong>{% trans "QR Code" %}</strong>
+            <span>{% trans "Offline decode & scan" %}</span>
+        </a>
+        <a class="aegis-quick-tile" href="{% url 'scanner:voice' %}">
+            <i class="bi bi-mic" aria-hidden="true"></i>
+            <strong>{% trans "Voice" %}</strong>
+            <span>{% trans "Call transcript scan" %}</span>
+        </a>
+    </div>
+</section>
+
+<div class="row g-4 mb-4">
+    <div class="col-lg-8">
+        <div class="aegis-card">
+            <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
+                <div>
+                    <h2 class="aegis-card-title mb-1"><i class="bi bi-activity" aria-hidden="true"></i>{% trans "Weekly scanning activity" %}</h2>
+                    <p class="aegis-muted text-small mb-0">{% trans "Real scan submissions across the last 14 days." %}</p>
+                </div>
+                <span class="aegis-chip">{% trans "14 days" %}</span>
+            </div>
+            {% if has_data %}
+                <div class="aegis-chart-box">
+                    <canvas id="dashTrendChart" role="img" aria-label="{% trans 'Scans per day over the last 14 days' %}"></canvas>
+                </div>
+            {% else %}
+                <div class="aegis-empty py-4">
+                    <i class="bi bi-graph-up" aria-hidden="true"></i>
+                    <p class="mb-3 aegis-muted">{% trans "Run your first scan to populate your activity chart." %}</p>
+                    <a class="btn btn-sm btn-aegis" href="{% url 'scanner:message' %}">{% trans "Check a message" %}</a>
+                </div>
+            {% endif %}
+        </div>
+    </div>
+    <div class="col-lg-4">
+        <div class="aegis-card">
+            <h2 class="aegis-card-title mb-1"><i class="bi bi-pie-chart" aria-hidden="true"></i>{% trans "Threat distribution" %}</h2>
+            <p class="aegis-muted text-small mb-3">{% trans "Breakdown by deterministic risk band." %}</p>
+            {% if has_data %}
+                <div class="aegis-chart-box">
+                    <canvas id="dashLevelChart" role="img" aria-label="{% trans 'Distribution of scans by risk band' %}"></canvas>
+                </div>
+            {% else %}
+                <div class="aegis-empty py-4">
+                    <i class="bi bi-shield" aria-hidden="true"></i>
+                    <p class="mb-0 aegis-muted">{% trans "No findings yet." %}</p>
+                </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+<div class="row g-4">
+    <div class="col-lg-7">
+        <div class="aegis-card">
+            <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
+                <h2 class="aegis-card-title mb-0"><i class="bi bi-clock-history" aria-hidden="true"></i>{% trans "Recent activity" %}</h2>
+                <a class="btn btn-sm btn-aegis-ghost" href="{% url 'scanner:history' %}">{% trans "Full history" %}</a>
+            </div>
+            {% if recent_scans %}
+                <div class="aegis-table-wrap">
+                    <table class="table align-middle mb-0">
+                        <thead>
+                            <tr>
+                                <th scope="col">{% trans "Reference" %}</th>
+                                <th scope="col">{% trans "Module" %}</th>
+                                <th scope="col">{% trans "Risk" %}</th>
+                                <th scope="col">{% trans "Score" %}</th>
+                                <th scope="col">{% trans "Time" %}</th>
+                                <th scope="col" class="text-end">{% trans "Action" %}</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for scan in recent_scans %}
+                                <tr>
+                                    <td class="aegis-mono">{{ scan.reference_id }}</td>
+                                    <td>{{ scan.get_scan_type_display }}</td>
+                                    <td>
+                                        {% if scan.result %}
+                                            <span class="aegis-risk-chip risk-{{ scan.result.risk_level|lower }}">{{ scan.result.get_risk_level_display }}</span>
+                                        {% else %}
+                                            <span class="aegis-chip">{{ scan.get_status_display }}</span>
+                                        {% endif %}
+                                    </td>
+                                    <td class="aegis-mono">{% if scan.result %}{{ scan.result.risk_score }}/100{% else %}—{% endif %}</td>
+                                    <td class="aegis-muted">{{ scan.created_at|date:"d M, H:i" }}</td>
+                                    <td class="text-end">
+                                        <a class="btn btn-sm btn-aegis-ghost" href="{% url 'scanner:result' reference_id=scan.reference_id %}">{% trans "Open" %}</a>
+                                    </td>
+                                </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            {% else %}
+                <div class="aegis-empty py-4">
+                    <i class="bi bi-inboxes" aria-hidden="true"></i>
+                    <p class="mb-3 aegis-muted">{% trans "No scans recorded yet." %}</p>
+                    <a class="btn btn-sm btn-aegis" href="{% url 'scanner:centre' %}">{% trans "Open Scan Centre" %}</a>
+                </div>
+            {% endif %}
+        </div>
+    </div>
+    <div class="col-lg-5">
+        <div class="aegis-card">
+            <h2 class="aegis-card-title mb-1"><i class="bi bi-bar-chart" aria-hidden="true"></i>{% trans "Scans by module" %}</h2>
+            <p class="aegis-muted text-small mb-3">{% trans "Volume across all six analysis channels." %}</p>
+            {% if has_data %}
+                <div class="aegis-chart-box">
+                    <canvas id="dashTypeChart" role="img" aria-label="{% trans 'Scan counts by scanner type' %}"></canvas>
+                </div>
+            {% else %}
+                <div class="aegis-empty py-4">
+                    <i class="bi bi-grid" aria-hidden="true"></i>
+                    <p class="mb-0 aegis-muted">{% trans "Channel metrics appear after your first scan." %}</p>
+                </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+{% if has_data %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js" defer></script>
+{{ trend_chart|json_script:"dash-trend-data" }}
+{{ level_chart|json_script:"dash-level-data" }}
+{{ type_chart|json_script:"dash-type-data" }}
+<script>
+window.addEventListener("load", function () {
+    var charts = window.AegisCharts;
+    if (!charts || !window.Chart) return;
+
+    var trend = JSON.parse(document.getElementById("dash-trend-data").textContent);
+    var level = JSON.parse(document.getElementById("dash-level-data").textContent);
+    var type = JSON.parse(document.getElementById("dash-type-data").textContent);
+
+    var trendCtx = document.getElementById("dashTrendChart");
+    if (trendCtx) {
+        new window.Chart(trendCtx, {
+            type: "line",
+            data: {
+                labels: trend.labels,
+                datasets: [{
+                    label: "Scans",
+                    data: trend.values,
+                    borderColor: charts.palette.coral,
+                    backgroundColor: "rgba(255, 90, 78, 0.16)",
+                    borderWidth: 2.2,
+                    fill: true,
+                    tension: 0.35,
+                    pointRadius: 3,
+                    pointBackgroundColor: charts.palette.coral
+                }]
+            },
+            options: charts.baseOptions()
+        });
+    }
+
+    var levelCtx = document.getElementById("dashLevelChart");
+    if (levelCtx) {
+        new window.Chart(levelCtx, {
+            type: "doughnut",
+            data: {
+                labels: level.labels,
+                datasets: [{
+                    data: level.values,
+                    backgroundColor: level.colors || charts.riskColors,
+                    borderColor: "#141B2D",
+                    borderWidth: 2
+                }]
+            },
+            options: charts.doughnut()
+        });
+    }
+
+    var typeCtx = document.getElementById("dashTypeChart");
+    if (typeCtx) {
+        new window.Chart(typeCtx, {
+            type: "bar",
+            data: {
+                labels: type.labels,
+                datasets: [{
+                    label: "Scans",
+                    data: type.values,
+                    backgroundColor: charts.palette.blue,
+                    borderRadius: 6
+                }]
+            },
+            options: charts.baseOptions()
+        });
+    }
+});
+</script>
+{% endif %}
 {% endblock %}

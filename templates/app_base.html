@@ -3,16 +3,66 @@
 
 {% block body_class %}aegis-app{% endblock %}
 
+{% block console_head %}
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/manrope@5/400.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/manrope@5/500.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/manrope@5/600.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/manrope@5/700.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/space-grotesk@5/500.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/space-grotesk@5/600.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/space-grotesk@5/700.css">
+<link href="{% static 'css/aegis-console.css' %}" rel="stylesheet">
+{% endblock %}
+
 {% block body %}
 {% include "partials/app_sidebar.html" %}
-<main id="main-content">
-    {% include "partials/_messages.html" %}
-    <header class="aegis-page-heading">
-        <h1>{% block topbar_title %}{% trans "AEGIS AI Console" %}{% endblock %}</h1>
-        <p class="m">{% block topbar_subtitle %}{% endblock %}</p>
+
+<div class="aegis-shell-main">
+    <header class="aegis-topbar" role="banner">
+        <div class="aegis-topbar-left">
+            <button type="button" class="aegis-menu-toggle" data-aegis-menu-toggle aria-controls="aegisSidebar" aria-expanded="false" aria-label="{% trans 'Toggle navigation' %}">
+                <i class="bi bi-list" aria-hidden="true"></i>
+            </button>
+            <nav class="aegis-breadcrumb" aria-label="{% trans 'Breadcrumb' %}">
+                <a class="aegis-breadcrumb-home" href="{% url 'dashboard:home' %}">AEGIS AI</a>
+                <span class="aegis-breadcrumb-sep" aria-hidden="true">/</span>
+                <span class="aegis-breadcrumb-current">{% block breadcrumb_label %}{% trans "Console" %}{% endblock %}</span>
+            </nav>
+        </div>
+
+        <div class="aegis-topbar-right">
+            <span class="aegis-engine-pill" title="{% trans 'Deterministic risk engine ready' %}">
+                <span class="aegis-status-dot" aria-hidden="true"></span>
+                {% trans "Engine Ready" %}
+            </span>
+            <a class="aegis-topbar-action" href="{% url 'scanner:centre' %}" title="{% trans 'New Scan' %}" aria-label="{% trans 'New Scan' %}">
+                <i class="bi bi-shield-plus" aria-hidden="true"></i>
+            </a>
+            <a class="aegis-topbar-action" href="{% url 'notifications:list' %}" title="{% trans 'Notifications' %}" aria-label="{% trans 'Notifications' %}">
+                <i class="bi bi-bell" aria-hidden="true"></i>
+                {% if unread_notifications %}
+                    <span class="aegis-badge-dot">{{ unread_notifications }}</span>
+                {% endif %}
+            </a>
+            <a class="aegis-topbar-profile" href="{% url 'accounts:profile' %}" title="{% trans 'Your profile' %}">
+                <span class="aegis-avatar" aria-hidden="true">{{ user.profile.display|default:user.email|slice:":1"|upper }}</span>
+                <span class="aegis-topbar-username">{{ user.profile.display|default:user.email|truncatechars:20 }}</span>
+            </a>
+        </div>
     </header>
-    {% block app_content %}{% endblock %}
-</main>
+
+    <main id="main-content">
+        {% include "partials/_messages.html" %}
+        <header class="aegis-page-heading">
+            <div class="aegis-page-heading-copy">
+                <h1>{% block topbar_title %}{% trans "AEGIS AI Console" %}{% endblock %}</h1>
+                <div class="aegis-page-subtitle">{% block topbar_subtitle %}{% endblock %}</div>
+            </div>
+            <div class="aegis-page-actions">{% block topbar_actions %}{% endblock %}</div>
+        </header>
+        {% block app_content %}{% endblock %}
+    </main>
+</div>
 
 <div class="aegis-busy-overlay" id="aegisBusyOverlay" hidden role="status" aria-live="polite">
     <div class="aegis-busy-card">
@@ -26,4 +76,9 @@
         </div>
     </div>
 </div>
+{% endblock %}
+
+{% block console_js %}
+<script src="{% static 'js/aegis-charts.js' %}" defer></script>
+<script src="{% static 'js/aegis-visuals.js' %}" defer></script>
 {% endblock %}

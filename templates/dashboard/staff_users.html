@@ -1,18 +1,19 @@
 {% extends "app_base.html" %}
 
 {% block title %}User Management · AEGIS AI{% endblock %}
+{% block breadcrumb_label %}Users{% endblock %}
 {% block topbar_title %}User Management{% endblock %}
 {% block topbar_subtitle %}<span class="aegis-muted text-small">Search, filter and moderate platform accounts</span>{% endblock %}
 
 {% block app_content %}
 <div class="aegis-card mb-4">
     <form method="get" class="row g-3 align-items-end">
-        <div class="col-md-6">
+        <div class="col-12 col-md-6">
             <label class="form-label" for="filterQ">Search</label>
             <input type="text" class="form-control" id="filterQ" name="q" value="{{ query }}"
-                   placeholder="Username or e-mail" autocomplete="off">
+                   placeholder="Name or e-mail" autocomplete="off">
         </div>
-        <div class="col-md-4">
+        <div class="col-sm-6 col-md-3">
             <label class="form-label" for="filterStatus">Status</label>
             <select class="form-select" id="filterStatus" name="status">
                 <option value="" {% if not status %}selected{% endif %}>All</option>
@@ -21,12 +22,12 @@
                 <option value="staff" {% if status == 'staff' %}selected{% endif %}>Staff</option>
             </select>
         </div>
-        <div class="col-md-2 d-flex gap-2">
-            <button class="btn btn-aegis flex-grow-1" type="submit">
-                <i class="bi bi-funnel me-1"></i>Filter
+        <div class="col-sm-6 col-md-auto ms-md-auto d-flex gap-2">
+            <button class="btn btn-aegis" type="submit">
+                <i class="bi bi-funnel"></i>Filter
             </button>
             <a class="btn btn-aegis-ghost" href="{% url 'dashboard:staff_users' %}" aria-label="Reset filters">
-                <i class="bi bi-arrow-counterclockwise"></i>
+                Reset
             </a>
         </div>
     </form>
@@ -38,7 +39,7 @@
             <table class="table align-middle mb-0">
                 <thead>
                     <tr>
-                        <th scope="col">Username</th>
+                        <th scope="col">Member</th>
                         <th scope="col">Email</th>
                         <th scope="col">Role</th>
                         <th scope="col">Scans</th>
@@ -51,14 +52,14 @@
                 <tbody>
                     {% for u in page_obj %}
                         <tr>
-                            <td>
-                                <span class="aegis-mono">{{ u.get_username }}</span>
+                            <td class="text-nowrap">
+                                <span class="fw-semibold">{{ u.profile.display|default:u.email|default:u.get_username }}</span>
                                 {% if u.pk == request.user.pk %}<span class="aegis-muted text-small">(you)</span>{% endif %}
                             </td>
-                            <td class="aegis-muted">{{ u.email|default:"—" }}</td>
+                            <td class="aegis-muted aegis-mono text-small text-nowrap">{{ u.email|default:"—" }}</td>
                             <td>{% if u.is_staff %}Administrator{% else %}Member{% endif %}</td>
                             <td class="aegis-mono">{{ u.scan_count|default:0 }}</td>
-                            <td class="aegis-muted text-small">{{ u.profile.last_seen_at|date:"d M Y, H:i"|default:"—" }}</td>
+                            <td class="aegis-muted text-small text-nowrap">{{ u.profile.last_seen_at|date:"d M Y, H:i"|default:"—" }}</td>
                             <td>
                                 {% if u.profile.is_suspended %}
                                     <span class="aegis-risk-chip risk-high">Suspended</span>
@@ -68,23 +69,23 @@
                                     <span class="aegis-chip">Inactive</span>
                                 {% endif %}
                             </td>
-                            <td class="aegis-muted">{{ u.date_joined|date:"d M Y" }}</td>
+                            <td class="aegis-muted text-nowrap">{{ u.date_joined|date:"d M Y" }}</td>
                             <td class="text-end">
                                 {% if u.pk == request.user.pk %}
                                     <span class="aegis-muted">—</span>
                                 {% else %}
                                     <form method="post" action="{% url 'dashboard:staff_user_action' user_id=u.pk %}"
-                                          class="d-flex gap-2 justify-content-end"
+                                          class="d-flex gap-2 justify-content-end flex-nowrap"
                                           onsubmit="return confirm('Change the moderation status for this account?');">
                                         {% csrf_token %}
                                         {% if u.profile.is_suspended %}
                                             <input type="hidden" name="action" value="reactivate">
-                                            <input type="text" name="reason" class="form-control form-control-sm"
+                                            <input type="text" name="reason" class="form-control form-control-sm" style="min-width:150px;"
                                                    placeholder="Reason (optional)" maxlength="280">
                                             <button type="submit" class="btn btn-sm btn-aegis">Reactivate</button>
                                         {% else %}
                                             <input type="hidden" name="action" value="suspend">
-                                            <input type="text" name="reason" class="form-control form-control-sm"
+                                            <input type="text" name="reason" class="form-control form-control-sm" style="min-width:150px;"
                                                    placeholder="Reason (optional)" maxlength="280">
                                             <button type="submit" class="btn btn-sm btn-aegis-danger">Suspend</button>
                                         {% endif %}

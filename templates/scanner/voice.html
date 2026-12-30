@@ -2,12 +2,13 @@
 {% load i18n %}
 
 {% block title %}{% trans "Voice Scam Intelligence" %} · AEGIS AI{% endblock %}
+{% block breadcrumb_label %}{% trans "Voice Analyzer" %}{% endblock %}
 {% block topbar_title %}{% trans "Voice Scam Intelligence" %}{% endblock %}
 {% block topbar_subtitle %}<span class="aegis-muted text-small">{% trans "Transcribe a recording locally and analyse the language" %}</span>{% endblock %}
 
 {% block app_content %}
 {% include "scanner/_scanner_header.html" with kind="voice" heading="Voice Scam Analyzer" subtitle="Transcribe call recordings locally and check for TRAI/police impersonation, urgency, and OTP coercion." %}
-<div class="row g-4">
+<div class="row g-4 align-items-start">
     <div class="col-lg-7">
         <div class="aegis-card">
             <h2 class="aegis-card-title mb-3">{% trans "Upload a recording" %}</h2>
@@ -27,6 +28,7 @@
                             <i class="bi bi-soundwave fs-2 aegis-cyan d-block mb-2" aria-hidden="true"></i>
                             <p class="text-small aegis-muted mb-2">{% trans "Drag and drop an audio recording here, or choose a file" %}</p>
                             {{ form.audio }}
+                            <canvas id="voiceWavePreview" class="aegis-wave-preview" hidden aria-label="{% trans 'Uploaded audio waveform preview' %}"></canvas>
                             <div id="upload-preview"></div>
                             <div class="form-text mt-2" data-file-name></div>
                         </div>

@@ -18,33 +18,7 @@ cards.forEach(c=>{
   c.style.setProperty('--ry',(x-.5)*10+'deg');c.style.setProperty('--rx',(.5-y)*10+'deg');c.style.setProperty('--px',x*100+'%');c.style.setProperty('--py',y*100+'%')});
  c.addEventListener('pointerleave',()=>['--rx','--ry','--px','--py'].forEach(p=>c.style.removeProperty(p)));
 });
-/* reveal on scroll */
-if('IntersectionObserver'in window){
- const io=new IntersectionObserver(list=>list.filter(e=>e.isIntersecting).forEach((e,i)=>{const el=e.target;io.unobserve(el);el.style.setProperty('--delay',i*.07+'s');el.classList.replace('ag-wait','ag-in');
-  el.addEventListener('animationend',ev=>{if(ev.target===el)el.classList.remove('ag-in')})}),{threshold:.08});
- new Set([...cards,...$('main h1,main h2,main table,main form')]).forEach(el=>{if(el.parentElement.closest('.ag-card'))return;el.classList.add('ag-wait');io.observe(el)});
-}
 $('input[type=file]').forEach(f=>{['dragenter','dragover'].forEach(n=>f.addEventListener(n,()=>f.classList.add('ag-drag')));['dragleave','drop'].forEach(n=>f.addEventListener(n,()=>f.classList.remove('ag-drag')))});
-/* 3D particle field and floor grid */
-if(!document.querySelector('.aegis-landing-page')){
-const cv=document.createElement('canvas');cv.id='ag-bg';cv.setAttribute('aria-hidden','true');document.body.prepend(cv);
-const g=cv.getContext('2d'),N=innerWidth<700?45:110;
-const P=Array.from({length:N},()=>({x:Math.random()*2-1,y:Math.random()*2-1,z:Math.random()}));
-let W,H,mx=0,my=0,last=0;
-function size(){W=cv.width=innerWidth;H=cv.height=innerHeight}size();addEventListener('resize',size);
-addEventListener('pointermove',e=>{mx=e.clientX/W-.5;my=e.clientY/H-.5});
-function draw(t){
- requestAnimationFrame(draw);if(t-last<32)return;last=t;
- g.clearRect(0,0,W,H);
- const hz=H*.62;g.lineWidth=1;g.strokeStyle='rgba(255,90,78,.13)';g.beginPath();
- for(let i=-10;i<=10;i++){g.moveTo(W/2-mx*40,hz);g.lineTo(W/2+i*W*.16,H)}
- for(let i=0;i<9;i++){const k=((i+(t/1600)%1)/9)**2.2,y=hz+(H-hz)*k;g.moveTo(0,y);g.lineTo(W,y)}
- g.stroke();
- P.forEach((p,i)=>{p.z-=.0022;if(p.z<.05)p.z=1;const s=.45/p.z,x=W/2+(p.x-mx*.3)*W*.45*s,y=H/2+(p.y-my*.3)*H*.45*s;
-  g.fillStyle=i%3?'rgba(244,241,234,'+(1-p.z)*.6+')':'rgba(255,90,78,'+(1-p.z)+')';g.beginPath();g.arc(x,y,Math.min(3,s*1.2),0,7);g.fill()});
-}
-requestAnimationFrame(draw);
-}
 })();
 }
 
@@ -56,7 +30,7 @@ addEventListener('hashchange',place);place();
 addEventListener('pointermove',e=>{tx=e.clientX/innerWidth*2-1;ty=e.clientY/innerHeight*2-1});
 /* 3D glass shield: raw WebGL, no library */
 (function(){
-const cv=document.getElementById('gl');if(!cv)return;const gl=cv.getContext('webgl',{premultipliedAlpha:true,antialias:false});
+const cv=document.getElementById('gl');if(!cv||still2||!matchMedia('(min-width:900px)').matches)return;const gl=cv.getContext('webgl',{premultipliedAlpha:true,antialias:false});
 if(!gl)return;
 const fs=`precision highp float;
 uniform vec2 R;uniform float T;uniform vec2 M;
@@ -121,24 +95,21 @@ gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer());gl.bufferData(gl.ARRAY_BUFFER,n
 const loc=gl.getAttribLocation(pr,'p');gl.enableVertexAttribArray(loc);gl.vertexAttribPointer(loc,2,gl.FLOAT,false,0,0);
 const U=n=>gl.getUniformLocation(pr,n),uR=U('R'),uT=U('T'),uM=U('M');
 stage.classList.add('live');
-let mx=0,my=0,seen=true,q=Math.min((devicePixelRatio||1)*1.35,2),slow=0,last=0;
+let mx=0,my=0,seen=true,q=Math.min(devicePixelRatio||1,1),slow=0,last=0;
 function draw(ms){
  const w=Math.round(cv.clientWidth*q),h=Math.round(cv.clientHeight*q);
  if(cv.width!==w||cv.height!==h){cv.width=w;cv.height=h;gl.viewport(0,0,w,h)}
  mx+=(tx-mx)*.05;my+=(ty-my)*.05;
  gl.uniform2f(uR,w,h);gl.uniform1f(uT,still2?.6:ms/1000);gl.uniform2f(uM,mx,my);gl.drawArrays(gl.TRIANGLES,0,3)}
-function loop(ms){if(seen){draw(ms);
-  if(last&&ms-last>34)slow++;else slow=Math.max(0,slow-1);
+function loop(ms){requestAnimationFrame(loop);if(ms-last<32)return;if(seen&&!document.hidden){draw(ms);
+  if(last&&ms-last>50)slow++;else slow=Math.max(0,slow-1);
   if(slow>30&&q>.6){q*=.8;slow=0}}
- last=ms;requestAnimationFrame(loop)}
+ last=ms}
 new IntersectionObserver(e=>seen=e[0].isIntersecting).observe(cv);
 if(still2){draw(0);addEventListener('resize',()=>draw(0))}else requestAnimationFrame(loop);
 })();
 
 (function(){
-const o=document.createElement('div');o.id='orbs';o.innerHTML=[[90,'78%','8%','9s'],[46,'22%','72%','7s'],[130,'62%','78%','12s'],[30,'45%','12%','6s']].map(([s,x,y,t])=>`<i style="--s:${s}px;--x:${x};--y:${y};--t:${t}"></i>`).join('');
-const g=document.createElement('div');g.id='glow';document.body.prepend(o,g);
-addEventListener('pointermove',e=>g.style.translate=e.clientX+'px '+e.clientY+'px');
 if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;
 function count(){document.querySelectorAll('section:not([hidden]) b.big').forEach(el=>{const end=+(el.dataset.v??=el.textContent);if(!(end>4))return;const t0=performance.now();
  (function f(t){const k=Math.min(1,(t-t0)/1200);el.textContent=Math.round(end*(1-(1-k)**3));if(k<1)requestAnimationFrame(f)})(t0)})}
