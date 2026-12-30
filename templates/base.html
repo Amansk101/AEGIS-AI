@@ -20,6 +20,7 @@
     <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
     <link href="{% static 'css/aegis.css' %}" rel="stylesheet">
     <link rel="icon" href="{% static 'images/favicon.svg' %}" type="image/svg+xml">
+    {% block console_head %}{% endblock %}
     {% block extra_head %}{% endblock %}
 </head>
 <body class="{% block body_class %}aegis-public{% endblock %}">
@@ -30,6 +31,7 @@
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js" defer></script>
 <script src="{% static 'js/aegis.js' %}" defer></script>
 <script src="{% static 'js/aegis-app.js' %}" defer></script>
+{% block console_js %}{% endblock %}
 {% block extra_js %}{% endblock %}
 </body>
 </html>

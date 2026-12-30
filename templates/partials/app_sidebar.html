@@ -1,36 +1,77 @@
 ﻿{% load static i18n %}
 <aside id="aegisSidebar" aria-label="{% trans 'Application navigation' %}">
-    <b>AEGIS AI</b>
-    {% regroup user_nav by group as nav_groups %}
-    {% for group in nav_groups %}
-        {% if group.grouper %}<small>{% trans group.grouper %}</small>{% endif %}
-        {% for item in group.list %}
-            {% url item.url_name as item_url %}
-            <a href="{{ item_url }}"{% if request.path == item_url %} aria-current="page"{% endif %}>
-                {% trans item.label %}
-            </a>
+    <div class="aegis-sidebar-brand">
+        <a class="aegis-sidebar-brand-link" href="{% url 'dashboard:home' %}">
+            <span class="aegis-sidebar-logo" aria-hidden="true">
+                <svg viewBox="0 0 32 36" role="img" focusable="false">
+                    <path d="M16 1.4 30.2 6v11.3c0 8.1-5.8 14.9-14.2 17.3C7.6 32.2 1.8 25.4 1.8 17.3V6z" fill="rgba(255,90,78,0.14)" stroke="#FF5A4E" stroke-width="1.8"/>
+                    <path d="M16 9.2 22.9 26h-4.3l-1.3-3.6h-5.1L11 26H6.9zm-.2 5.6-1.5 4.4h2.9z" fill="#F4F1EA"/>
+                </svg>
+            </span>
+            <span class="aegis-sidebar-wordmark">
+                <strong>AEGIS<span>AI</span></strong>
+                <small>{% trans "Defense Console" %}</small>
+            </span>
+        </a>
+        <button type="button" class="aegis-sidebar-close" data-aegis-sidebar-close aria-label="{% trans 'Close navigation' %}">
+            <i class="bi bi-x-lg" aria-hidden="true"></i>
+        </button>
+    </div>
+
+    <nav class="aegis-sidebar-nav" aria-label="{% trans 'Primary sections' %}">
+        {% regroup user_nav by group as nav_groups %}
+        {% for group in nav_groups %}
+            {% if group.grouper %}
+                <span class="aegis-sidebar-group-label">{% trans group.grouper %}</span>
+            {% endif %}
+            {% for item in group.list %}
+                {% url item.url_name as item_url %}
+                <a class="aegis-sidebar-link" href="{{ item_url }}"{% if request.path == item_url %} aria-current="page"{% endif %} title="{% trans item.label %}">
+                    <i class="bi bi-{{ item.icon }}" aria-hidden="true"></i>
+                    <span>{% trans item.label %}</span>
+                    {% if item.url_name == 'notifications:list' and unread_notifications %}
+                        <b class="aegis-nav-badge">{{ unread_notifications }}</b>
+                    {% endif %}
+                </a>
+            {% endfor %}
         {% endfor %}
-    {% endfor %}
-    {% if staff_nav %}
-        <small>{% trans "Administration" %}</small>
-        {% for item in staff_nav %}
-            {% url item.url_name as item_url %}
-            <a href="{{ item_url }}"{% if request.path == item_url %} aria-current="page"{% endif %}>
-                {% trans item.label %}
-            </a>
-        {% endfor %}
-    {% endif %}
-    <small>{% trans "Account" %}</small>
-    <a href="{% url 'accounts:profile' %}"{% if request.resolver_match.app_name == 'accounts' %} aria-current="page"{% endif %}>{{ user.profile.display|default:user.get_username }}</a>
-    <form method="post" action="{% url 'accounts:set_language' %}" aria-label="{% trans 'Language selector' %}">
-        {% csrf_token %}
-        <input type="hidden" name="next" value="{{ request.get_full_path }}">
-        <button type="submit" name="language" value="en"{% if LANGUAGE_CODE|slice:':2' == 'en' %} aria-current="true"{% endif %}>EN</button>
-        <button type="submit" name="language" value="hi"{% if LANGUAGE_CODE|slice:':2' == 'hi' %} aria-current="true"{% endif %}>हिंदी</button>
-        <button type="submit" name="language" value="mr"{% if LANGUAGE_CODE|slice:':2' == 'mr' %} aria-current="true"{% endif %}>मराठी</button>
-    </form>
-    <form method="post" action="{% url 'accounts:logout' %}">
-        {% csrf_token %}
-        <button type="submit">{% trans "Sign out" %}</button>
-    </form>
+
+        {% if staff_nav %}
+            <span class="aegis-sidebar-group-label">{% trans "Administration" %}</span>
+            {% for item in staff_nav %}
+                {% url item.url_name as item_url %}
+                <a class="aegis-sidebar-link" href="{{ item_url }}"{% if request.path == item_url %} aria-current="page"{% endif %} title="{% trans item.label %}">
+                    <i class="bi bi-{{ item.icon }}" aria-hidden="true"></i>
+                    <span>{% trans item.label %}</span>
+                </a>
+            {% endfor %}
+        {% endif %}
+    </nav>
+
+    <div class="aegis-sidebar-footer">
+        <a class="aegis-sidebar-user" href="{% url 'accounts:profile' %}" title="{% trans 'Open profile' %}">
+            <span class="aegis-avatar" aria-hidden="true">{{ user.profile.display|default:user.email|slice:":1"|upper }}</span>
+            <span class="aegis-sidebar-user-meta">
+                <span class="aegis-sidebar-user-name">{{ user.profile.display|default:user.email }}</span>
+                <span class="aegis-sidebar-user-role">{% if user.is_staff %}{% trans "Administrator" %}{% else %}{% trans "Member" %}{% endif %}</span>
+            </span>
+        </a>
+        <div class="aegis-sidebar-controls">
+            <form method="post" action="{% url 'accounts:set_language' %}" class="aegis-sidebar-lang" aria-label="{% trans 'Language selector' %}">
+                {% csrf_token %}
+                <input type="hidden" name="next" value="{{ request.get_full_path }}">
+                <button type="submit" name="language" value="en"{% if LANGUAGE_CODE|slice:':2' == 'en' %} aria-current="true"{% endif %}>EN</button>
+                <button type="submit" name="language" value="hi"{% if LANGUAGE_CODE|slice:':2' == 'hi' %} aria-current="true"{% endif %}>हिं</button>
+                <button type="submit" name="language" value="mr"{% if LANGUAGE_CODE|slice:':2' == 'mr' %} aria-current="true"{% endif %}>मर</button>
+            </form>
+            <form method="post" action="{% url 'accounts:logout' %}" class="aegis-sidebar-logout">
+                {% csrf_token %}
+                <button type="submit" title="{% trans 'Sign out' %}">
+                    <i class="bi bi-box-arrow-right" aria-hidden="true"></i>
+                    <span>{% trans "Exit" %}</span>
+                </button>
+            </form>
+        </div>
+    </div>
 </aside>
+<div class="aegis-sidebar-backdrop" aria-hidden="true"></div>

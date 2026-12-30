@@ -1,6 +1,7 @@
 ﻿{% extends "app_base.html" %}
 
 {% block title %}Threat Intelligence Graph · AEGIS AI{% endblock %}
+{% block breadcrumb_label %}Threat Graph{% endblock %}
 {% block topbar_title %}Threat Intelligence Relationship Graph{% endblock %}
 {% block topbar_subtitle %}<span class="aegis-muted text-small">Live entity map built strictly from recorded scans, indicators, domains, UPI IDs, and risk categories.</span>{% endblock %}
 
@@ -11,7 +12,7 @@
       <label class="form-label small aegis-muted mb-1" for="graphSearchInput">Search entities</label>
       <div class="input-group">
         <span class="input-group-text bg-dark border-secondary text-secondary" aria-hidden="true">⌕</span>
-        <input id="graphSearchInput" type="search" class="form-control" value="{{ query }}" placeholder="Filter by scan ref, domain, UPI ID, or category">
+        <input id="graphSearchInput" type="search" class="form-control" value="{{ query }}" placeholder="Filter scan ref, domain, UPI…">
         <button id="graphSearchBtn" class="btn btn-aegis" type="button">Filter</button>
       </div>
     </div>

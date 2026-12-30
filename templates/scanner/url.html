@@ -2,12 +2,13 @@
 {% load i18n %}
 
 {% block title %}{% trans "URL Phishing Intelligence" %} · AEGIS AI{% endblock %}
+{% block breadcrumb_label %}{% trans "URL Scanner" %}{% endblock %}
 {% block topbar_title %}{% trans "URL Phishing Intelligence" %}{% endblock %}
 {% block topbar_subtitle %}<span class="aegis-muted text-small">{% trans "Analyse a link structurally without ever visiting it" %}</span>{% endblock %}
 
 {% block app_content %}
 {% include "scanner/_scanner_header.html" with kind="url" heading="URL Phishing Scanner" subtitle="Inspect scheme, lookalike domains, TLD risk, IP literals, and reputation feeds safely without visiting links." %}
-<div class="row g-4">
+<div class="row g-4 align-items-start">
     <div class="col-lg-7">
         <div class="aegis-card">
             <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">

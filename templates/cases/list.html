@@ -2,17 +2,18 @@
 {% load humanize %}
 
 {% block title %}Cyber Cases · AEGIS AI{% endblock %}
+{% block breadcrumb_label %}Cases{% endblock %}
 {% block topbar_title %}Cyber Investigation Cases{% endblock %}
 {% block topbar_subtitle %}<span class="aegis-muted text-small">Track fraud investigations, attach related scans, document containment steps, and export dossiers.</span>{% endblock %}
 
 {% block app_content %}
 <div class="aegis-card p-3 mb-4">
   <form method="get" class="row g-3 align-items-end">
-    <div class="col-md-4">
+    <div class="col-12 col-lg-4">
       <label class="form-label small aegis-muted mb-1" for="caseSearchInput">Search cases</label>
       <input id="caseSearchInput" type="search" name="q" value="{{ query }}" class="form-control" placeholder="Case ID, title, or notes">
     </div>
-    <div class="col-md-3">
+    <div class="col-sm-6 col-lg-3">
       <label class="form-label small aegis-muted mb-1" for="caseStatusSelect">Status</label>
       <select id="caseStatusSelect" name="status" class="form-select">
         <option value="">All statuses</option>
@@ -21,7 +22,7 @@
         {% endfor %}
       </select>
     </div>
-    <div class="col-md-2">
+    <div class="col-sm-6 col-lg-2">
       <label class="form-label small aegis-muted mb-1" for="casePrioritySelect">Priority</label>
       <select id="casePrioritySelect" name="priority" class="form-select">
         <option value="">All</option>
@@ -30,9 +31,9 @@
         {% endfor %}
       </select>
     </div>
-    <div class="col-md-3 d-flex gap-2">
-      <button class="btn btn-aegis-ghost flex-grow-1" type="submit"><i class="bi bi-funnel me-1"></i>Filter</button>
-      <a class="btn btn-aegis" href="{% url 'cases:create' %}"><i class="bi bi-plus-lg me-1"></i>New Case</a>
+    <div class="col-12 col-lg-auto ms-lg-auto d-flex flex-wrap gap-2">
+      <button class="btn btn-aegis-ghost" type="submit"><i class="bi bi-funnel"></i>Filter</button>
+      <a class="btn btn-aegis" href="{% url 'cases:create' %}"><i class="bi bi-plus-lg"></i>New Case</a>
     </div>
   </form>
 </div>
@@ -60,7 +61,7 @@
               <td>
                 <a class="text-decoration-none fw-semibold text-white" href="{% url 'cases:detail' c.reference_id %}">{{ c.title }}</a>
                 {% if request.user.is_staff and c.owner_id != request.user.id %}
-                  <div class="small aegis-muted">Owner: {{ c.owner.username }}</div>
+                  <div class="small aegis-muted">Owner: {{ c.owner.profile.display|default:c.owner.email }}</div>
                 {% endif %}
               </td>
               <td><span class="aegis-risk-chip risk-{{ c.priority|lower }}">{{ c.get_priority_display }}</span></td>

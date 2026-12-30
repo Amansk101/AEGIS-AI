@@ -1,11 +1,24 @@
 {% extends "app_base.html" %}
 
 {% block title %}Profile · AEGIS AI{% endblock %}
+{% block breadcrumb_label %}Profile{% endblock %}
 {% block topbar_title %}Your profile{% endblock %}
 {% block topbar_subtitle %}<span class="aegis-muted text-small">Manage your details and notification preferences</span>{% endblock %}
 
 {% block app_content %}
-<div class="row g-4">
+<div class="aegis-card aegis-profile-hero">
+    <span class="aegis-avatar" aria-hidden="true">{{ user.profile.display|default:user.email|slice:":1"|upper }}</span>
+    <div style="min-width:0;flex:1;">
+        <h2 class="h5 mb-1">{{ user.profile.display|default:user.email }}</h2>
+        <div class="aegis-muted text-small aegis-mono">{{ user.email }}</div>
+    </div>
+    <div class="d-flex flex-wrap gap-2">
+        <span class="aegis-chip"><i class="bi bi-person-badge"></i>{% if user.is_staff %}Administrator{% else %}Member{% endif %}</span>
+        <span class="aegis-chip"><i class="bi bi-shield-check"></i>{{ scan_count }} scan{{ scan_count|pluralize }}</span>
+    </div>
+</div>
+
+<div class="row g-4 align-items-start">
     <div class="col-lg-7">
         <div class="aegis-card">
             <h2 class="aegis-card-title mb-3">Account details</h2>

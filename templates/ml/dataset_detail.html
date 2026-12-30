@@ -98,13 +98,20 @@
 {% endblock %}
 
 {% block extra_js %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js" defer></script>
 <script>
-(function () {
+window.addEventListener('load', function () {
     const el = document.getElementById('class-chart-data');
     if (!el || typeof Chart === 'undefined') return;
     const data = JSON.parse(el.textContent);
     const canvas = document.getElementById('classChart');
     if (!canvas) return;
+    const opts = window.AegisCharts ? window.AegisCharts.baseOptions() : {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: { legend: { display: false } },
+        scales: { y: { beginAtZero: true } }
+    };
     new Chart(canvas, {
         type: 'bar',
         data: {
@@ -112,16 +119,12 @@
             datasets: [{
                 label: 'Records',
                 data: data.values,
-                backgroundColor: '#FF5A4E'
+                backgroundColor: '#FF5A4E',
+                borderRadius: 6
             }]
         },
-        options: {
-            responsive: true,
-            maintainAspectRatio: false,
-            plugins: { legend: { display: false } },
-            scales: { y: { beginAtZero: true } }
-        }
+        options: opts
     });
-})();
+});
 </script>
 {% endblock %}

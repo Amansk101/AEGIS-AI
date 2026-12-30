@@ -3,7 +3,7 @@
 "use strict";
 const cv=document.getElementById('aegisShieldGL'),stage=document.querySelector('.aegis-shield-stage');
 const still=window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-if(!cv||!stage)return;
+if(!cv||!stage||!window.matchMedia('(min-width: 900px)').matches)return;
 let gl=null;
 try{gl=cv.getContext('webgl',{premultipliedAlpha:true,antialias:false,powerPreference:'low-power'});}catch(e){gl=null;}
 if(!gl)return;
@@ -77,7 +77,7 @@ gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer());gl.bufferData(gl.ARRAY_BUFFER,n
 const loc=gl.getAttribLocation(pr,'p');gl.enableVertexAttribArray(loc);gl.vertexAttribPointer(loc,2,gl.FLOAT,false,0,0);
 const U=n=>gl.getUniformLocation(pr,n),uR=U('R'),uT=U('T'),uM=U('M');
 stage.classList.add('is-webgl');
-let mx=0,my=0,seen=false,q=Math.min(window.devicePixelRatio||1,window.matchMedia('(max-width: 600px)').matches ? 0.82 : 1.3),slow=0,last=0,frame=null;
+let mx=0,my=0,seen=false,q=Math.min(window.devicePixelRatio||1,1),slow=0,last=0,frame=null;
 function draw(ms){
  if(gl.isContextLost())return;
  const w=Math.round(cv.clientWidth*q),h=Math.round(cv.clientHeight*q);
@@ -85,8 +85,8 @@ function draw(ms){
  if(cv.width!==w||cv.height!==h){cv.width=w;cv.height=h;gl.viewport(0,0,w,h)}
  mx+=(tx-mx)*.05;my+=(ty-my)*.05;
  gl.uniform2f(uR,w,h);gl.uniform1f(uT,still?.6:ms/1000);gl.uniform2f(uM,still?0:mx,still?0:my);gl.drawArrays(gl.TRIANGLES,0,3)}
-function loop(ms){frame=null;if(seen&&!document.hidden){draw(ms);
-  if(last&&ms-last>34)slow++;else slow=Math.max(0,slow-1);
+function loop(ms){frame=null;if(last&&ms-last<32){frame=requestAnimationFrame(loop);return}if(seen&&!document.hidden){draw(ms);
+  if(last&&ms-last>50)slow++;else slow=Math.max(0,slow-1);
   if(slow>30&&q>.55){q=Math.max(.55,q*.82);slow=0}
   if(!still)frame=requestAnimationFrame(loop)}
  last=ms}

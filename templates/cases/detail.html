@@ -3,7 +3,7 @@
 
 {% block title %}Case {{ case.reference_id }} · AEGIS AI{% endblock %}
 {% block topbar_title %}{{ case.reference_id }} — {{ case.title }}{% endblock %}
-{% block topbar_subtitle %}<span class="aegis-muted text-small">Owner: {{ case.owner.username }} · Opened {{ case.created_at|date:"Y-m-d H:i" }} · Updated {{ case.updated_at|naturaltime }}</span>{% endblock %}
+{% block topbar_subtitle %}<span class="aegis-muted text-small">Owner: {{ case.owner.profile.display|default:case.owner.email }} · Opened {{ case.created_at|date:"Y-m-d H:i" }} · Updated {{ case.updated_at|naturaltime }}</span>{% endblock %}
 
 {% block app_content %}
 <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
@@ -72,7 +72,7 @@
           {% for n in notes %}
             <div class="aegis-indicator">
               <div class="d-flex justify-content-between small aegis-muted mb-1">
-                <span><strong class="text-white">{{ n.author.username|default:"System" }}</strong></span>
+                <span><strong class="text-white">{{ n.author.profile.display|default:n.author.email|default:"System" }}</strong></span>
                 <span>{{ n.created_at|date:"Y-m-d H:i" }}</span>
               </div>
               <p class="mb-0 text-small">{{ n.content|linebreaksbr }}</p>
